@@ -134,11 +134,18 @@ public class Playlist {
 
         remove(video);
 
-        mPlaylist.add(video);
-
-        // Replacing last element? Increase index then.
-        if (isLastElement) {
-            mCurrentIndex++;
+        // STELLARTUNE(bug #1): with nothing current yet, songs "Play next"-ed while idle sit at the
+        // front waiting for the first thing to play. A plain append landed the newly opened song
+        // BEHIND them, and setCurrent then made those pending picks precede the current - they
+        // never played ("Play next did nothing"). The first opened song goes in front instead, so
+        // the pending picks stay after it, where "next" always meant them to be.
+        if (mCurrentIndex == -1 && !mPlaylist.isEmpty()) {
+            mPlaylist.add(0, video);
+        } else {
+            mPlaylist.add(video);
+            if (isLastElement) {
+                mCurrentIndex++;
+            }
         }
 
         // Video opened from the browser or suggestions.
