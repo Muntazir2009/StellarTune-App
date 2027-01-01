@@ -434,13 +434,13 @@ public final class NavBloom extends Drawable {
         if (mode == MODE_WHITE) { // white on the dark glass; on the light glass white would vanish, so grey
             return ContextCompat.getColor(context, R.color.meetube_nav_bloom_plain);
         }
-        if (itemId == MobileBrowseActivity.YOU_ITEM_ID) {
+        if (itemId == 2_000_000) { // STELLARTUNE: You tab id
             return 0xFFBF5AF2; // purple
         }
-        if (itemId == MobileBrowseActivity.SEARCH_ITEM_ID) {
+        if (itemId == 2_000_001) { // STELLARTUNE: search tab id
             return 0xFF40C8E0; // teal
         }
-        switch (itemId - MobileBrowseActivity.ITEM_ID_OFFSET) {
+        switch (itemId - 1_000_000) { // STELLARTUNE: item ids are sectionId + 1e6
             case MediaGroup.TYPE_HOME:
                 return ContextCompat.getColor(context, R.color.mobile_color_primary);
             case MediaGroup.TYPE_SUBSCRIPTIONS:

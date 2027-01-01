@@ -100,13 +100,7 @@ public final class TtffFixtureActivity extends Activity implements SurfaceHolder
                 @Override public void onPlayerError(PlaybackException failure) {
                     errors++;
                     error = failure.errorCode + ":" + failure.getClass().getSimpleName();
-                    // Only this module's deliberately sanitized exception text may be reported.
-                    for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
-                        if (cause instanceof com.newtube.sabr.SabrException) {
-                            error += ":" + cause.getMessage();
-                            break;
-                        }
-                    }
+                    // STELLARTUNE(trim): the SABR exception report went with the module.
                     log("error");
                 }
             });

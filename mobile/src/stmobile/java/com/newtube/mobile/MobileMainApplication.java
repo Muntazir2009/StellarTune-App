@@ -5,16 +5,10 @@ import android.content.Context;
 import android.net.ConnectivityManager;
 import android.net.Network;
 
-import com.liskovsoft.smartyoutubetv2.common.app.views.AddDeviceView;
 import com.liskovsoft.smartyoutubetv2.common.app.views.AppDialogView;
-import com.liskovsoft.smartyoutubetv2.common.app.views.BrowseView;
-import com.liskovsoft.smartyoutubetv2.common.app.views.ChannelUploadsView;
-import com.liskovsoft.smartyoutubetv2.common.app.views.ChannelView;
 import com.liskovsoft.smartyoutubetv2.common.app.views.PlaybackView;
-import com.liskovsoft.smartyoutubetv2.common.app.views.SearchView;
 import com.liskovsoft.smartyoutubetv2.common.app.views.SignInView;
 import com.liskovsoft.smartyoutubetv2.common.app.views.ViewManager;
-import com.liskovsoft.smartyoutubetv2.common.app.views.WebBrowserView;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.SuggestionsController;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.YTSignInPresenter;
@@ -25,21 +19,14 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.main.MainApplication;
 import com.liskovsoft.youtubeapi.app.AppServiceIntCached;
 import com.liskovsoft.youtubeapi.service.YouTubeMediaItemService;
 import com.liskovsoft.youtubeapi.videoinfo.V2.VideoInfoService;
-import com.newtube.mobile.ui.adddevice.MobileAddDeviceActivity;
-import com.newtube.mobile.ui.browse.MobileBrowseActivity;
-import com.newtube.mobile.ui.channel.MobileChannelActivity;
-import com.newtube.mobile.ui.channel.MobileChannelUploadsActivity;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.newtube.mobile.ui.common.FeedCache;
 import com.newtube.mobile.ui.common.ThemeMode;
 import com.newtube.mobile.ui.dialog.MobileAppDialogActivity;
 import com.newtube.mobile.ui.playback.MobilePlaybackActivity;
-import com.newtube.mobile.ui.playback.SystemPipBridge;
-import com.newtube.mobile.ui.search.MobileSearchActivity;
 import com.newtube.mobile.ui.settings.MobileSettingsActivity;
 import com.newtube.mobile.ui.signin.MobileSignInActivity;
-import com.newtube.mobile.ui.webbrowser.MobileWebBrowserActivity;
 
 /**
  * stmobile flavor application class.
@@ -121,11 +108,6 @@ public class MobileMainApplication extends MainApplication {
         OkHttpManager.setPreferHttp2(true);
     }
 
-    @Override
-    public boolean restorePictureInPictureFromLauncher(Activity launcher) {
-        return SystemPipBridge.restoreFromLauncher(launcher);
-    }
-
     /** ProcessPhoenix's restart helper process ({@code <package>:phoenix}). */
     private boolean isPhoenixProcess() {
         String name = null;
@@ -157,7 +139,6 @@ public class MobileMainApplication extends MainApplication {
             return;
         }
         Profiles.install(this); // MEETUBE(profiles): before anything reads a setting or an account
-        ProfileLock.install(this);
         com.newtube.mobile.ui.settings.StoragePage.autoClear(this); // MEETUBE(issue #474)
         // MEETUNE(play mode): songs play by MeeTune's own mode; MeeTube's Autoplay is for videos.
         com.liskovsoft.smartyoutubetv2.common.app.models.playback.QueuePlaybackMode.setOwnMode(video ->
@@ -254,9 +235,6 @@ public class MobileMainApplication extends MainApplication {
         com.newtube.mobile.ui.common.Glass.loadSolid(this); // MEETUBE(issue #740)
         com.newtube.mobile.ui.common.FocusTimer.install(this); // MEETUBE(focus): the greeting's Focus pill
 
-        // Counts our started screens from the first one on, so a PiP the user opened from the
-        // player menu is not "restored" by Home gaining focus under it (SystemPipBridge).
-        SystemPipBridge.install(this);
         com.newtube.mobile.ui.playback.CoveringScreens.install(this); // MEETUBE(issue #591)
         com.newtube.mobile.ui.playback.TaskRootFix.install();
         // A card tap on the video already playing in PiP or the mini player expands that player
@@ -292,13 +270,10 @@ public class MobileMainApplication extends MainApplication {
         // 2026-07 leaves an entry on its first launch (ThemeMode.isExistingInstall).
         boolean existingInstall = ThemeMode.isExistingInstall(this, migrations);
         ThemeMode.init(this, existingInstall);
-        if (!Profiles.isMain() && migrations.getAll().isEmpty()) { // MEETUBE(profiles): its first start
+        // STELLARTUNE: the welcome/setup screen is gone; a fresh install applies the recommended
+        // effects tier (device-tiered glass) directly instead.
+        if (migrations.getAll().isEmpty()) {
             com.newtube.mobile.ui.settings.EffectsTier.applyRecommended(this);
-        }
-        // The marker outlives a restore, which drops the migrations file: no second setup after one.
-        // Nor for an added profile, which starts from the defaults (MEETUBE(profiles)).
-        if (Profiles.isMain() && !existingInstall && com.newtube.mobile.ui.settings.MobileSetupActivity.markOffered(this)) {
-            com.newtube.mobile.ui.settings.MobileSetupActivity.setDue(this, true); // MEETUBE(setup)
         }
         com.newtube.mobile.ui.common.AppFont.applyTo(this, getTheme()); // MEETUBE(font): views built on the app context
         com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.MainUISettingsPresenter.setPhoneTopRows(
@@ -824,21 +799,8 @@ public class MobileMainApplication extends MainApplication {
         // phone's update sheet - notes first, download on Update with progress, then the installer -
         // instead of the TV flow that downloaded the APK in silence and pinned an "Update" section.
         // TV never calls this (AppUpdatePresenter). A -Pfdroid build has no updater at all.
-        com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.AppUpdatePresenter.setInAppUpdatesDisabled(
-                !com.liskovsoft.smartyoutubetv2.tv.BuildConfig.IN_APP_UPDATES);
-        com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.AppUpdatePresenter.setPhoneUpdates(
-                new com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.AppUpdatePresenter.PhoneUpdates() {
-                    @Override
-                    public void checkOnLaunch(Context context) {
-                        com.newtube.mobile.update.AppUpdates.instance(MobileMainApplication.this).checkOnLaunch();
-                    }
-
-                    @Override
-                    public void showUpdateScreen(Context context) {
-                        com.newtube.mobile.ui.update.MobileUpdateActivity.startCheck(
-                                context != null ? context : MobileMainApplication.this);
-                    }
-                });
+        // STELLARTUNE(updater): no update manifest yet; the update flow is off at its root.
+        com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.AppUpdatePresenter.setInAppUpdatesDisabled(true);
         LaunchMilestones.runAfterFirstFrame(TOKEN_WARMUP_FALLBACK_MS,
                 () -> new Thread(this::startAfterFirstFrame, "AfterFirstFrame").start());
 
@@ -1068,8 +1030,7 @@ public class MobileMainApplication extends MainApplication {
         FeedCache.init(this);
         // MEETUBE: music.youtube.com links (opened or shared) go to MeeTune.
         com.liskovsoft.smartyoutubetv2.common.app.presenters.SplashPresenter.sMusicLink =
-                (context, intent) -> com.newtube.mobile.ui.party.Party.openLink(context, intent) // MEETUBE(party)
-                        || com.newtube.mobile.ui.meetune.MeeTune.openLink(context, intent);
+                (context, intent) -> com.newtube.mobile.ui.meetune.MeeTune.openLink(context, intent);
         MediaServiceManager.instance().addAccountListener(account -> {
             Profiles.onAccount(this, account); // MEETUBE(profiles)
             FeedCache.clear();
@@ -1102,48 +1063,14 @@ public class MobileMainApplication extends MainApplication {
 
         ViewManager viewManager = ViewManager.instance(this);
 
-        // Override just the Home + Playback mappings (and the cold-launch root) with
-        // the touch screens. Every other View->Activity mapping from
-        // MainApplication.setupViewManager() (Search, Channel, AppDialog, SignIn, ...)
-        // is left intact for later waves.
-        viewManager.register(BrowseView.class, MobileBrowseActivity.class);
-        viewManager.register(PlaybackView.class, MobilePlaybackActivity.class, MobileBrowseActivity.class);
-        viewManager.register(AppDialogView.class, MobileAppDialogActivity.class, MobileBrowseActivity.class);
-
-        // Wave 4a: list/channel destinations (e.g. tapping a MIX/CHART/playlist on Home, or
-        // "Open channel" from a context menu) - re-point the ChannelUploads/Channel mappings at
-        // the touch screens, otherwise they'd still resolve to the inherited Leanback Activities.
-        viewManager.register(ChannelUploadsView.class, MobileChannelUploadsActivity.class, MobileBrowseActivity.class);
-        viewManager.register(ChannelView.class, MobileChannelActivity.class, MobileBrowseActivity.class);
-
-        // Wave 4b: touch Search screen. Re-point the SearchView mapping (parent = Home) at the
-        // touch MobileSearchActivity, otherwise SearchPresenter.startSearch() / the Home search
-        // icon would still launch the Leanback SearchTagsActivity on a touch phone.
-        viewManager.register(SearchView.class, MobileSearchActivity.class, MobileBrowseActivity.class);
-
-        // Wave 5: touch device-code sign-in screen (ARCHITECTURE.md section 7). Re-point the
-        // SignInView mapping (parent = Home, mirroring TV's
-        // SignInView -> SignInActivity, parent BrowseActivity) at the touch MobileSignInActivity,
-        // otherwise Settings -> Accounts -> "Sign in" (which calls YTSignInPresenter.start() ->
-        // ViewManager.startView(SignInView.class)) would still launch the Leanback GuidedStep
-        // SignInActivity on a touch phone. The auth backend (YTSignInPresenter / SignInService /
-        // token storage) is reused unchanged - only the View is re-skinned.
-        viewManager.register(SignInView.class, MobileSignInActivity.class, MobileBrowseActivity.class);
-
-        // Parity gaps: re-point the two remaining inherited Leanback screens at touch equivalents.
-        //  * WebBrowserView (About / SponsorBlock / DeArrow "open link"): the TV WebBrowserActivity
-        //    shows an in-app QR web page; MobileWebBrowserActivity hands the URL to the device browser.
-        //  * AddDeviceView (Settings -> Remote control pairing): the TV AddDeviceActivity is a
-        //    GuidedStep; MobileAddDeviceActivity is a touch pairing-code screen.
-        viewManager.register(WebBrowserView.class, MobileWebBrowserActivity.class, MobileBrowseActivity.class);
-        viewManager.register(AddDeviceView.class, MobileAddDeviceActivity.class, MobileBrowseActivity.class);
-
-        // Phone Settings (issue #2): opened directly, not through a presenter's view; the mapping
-        // only gives it Home as its parent - addTop() of a screen with no parent mapping clears
-        // ViewManager's stack, and Back from Settings then left the app.
-        viewManager.register(MobileSettingsActivity.class, MobileSettingsActivity.class, MobileBrowseActivity.class);
-
-        viewManager.setRoot(MobileBrowseActivity.class);
+        // STELLARTUNE(trim): the video browse shell is gone. Music home (MeeTuneActivity) is
+        // the root; the player and the shared dialog/sign-in/settings screens stay. SearchView and
+        // the channel screens are never registered - no code path can reach them.
+        viewManager.register(PlaybackView.class, MobilePlaybackActivity.class, com.newtube.mobile.ui.meetune.MeeTuneActivity.class);
+        viewManager.register(AppDialogView.class, MobileAppDialogActivity.class, com.newtube.mobile.ui.meetune.MeeTuneActivity.class);
+        viewManager.register(SignInView.class, MobileSignInActivity.class, com.newtube.mobile.ui.meetune.MeeTuneActivity.class);
+        viewManager.register(MobileSettingsActivity.class, MobileSettingsActivity.class, com.newtube.mobile.ui.meetune.MeeTuneActivity.class);
+        viewManager.setRoot(com.newtube.mobile.ui.meetune.MeeTuneActivity.class);
     }
 
     /** LAUNCH: nothing Home waits for; on a worker, once its first frame is up. */
@@ -1153,13 +1080,6 @@ public class MobileMainApplication extends MainApplication {
         // resets. The monitor is read-only and logs no SSID, carrier, IP, DNS or account data.
         NetworkDiagnostics.start(this);
         startConnectionPoolEviction();
-        // MEETUBE(update notify): a new version shows up in the notification shade, app closed or not
-        com.newtube.mobile.update.UpdateNotifyWorker.schedule(this);
-        // MEETUBE(issue #220): new uploads from subscriptions in the notification shade
-        com.newtube.mobile.notify.NewUploadsWorker.schedule(this);
-        if (Profiles.isUsed(this)) { // MEETUBE(profiles): what downloads by itself is a setting of each profile
-            com.newtube.mobile.downloads.AutoDownload.schedule(this);
-        }
     }
 
     /**

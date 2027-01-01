@@ -117,8 +117,7 @@ public final class AudioPreferences {
      */
     public static boolean decodesDolby() {
         if (sDecodesDolby == null) {
-            boolean found = androidx.media3.decoder.ffmpeg.FfmpegLibrary.supportsFormat(
-                    androidx.media3.common.MimeTypes.AUDIO_E_AC3);
+            boolean found = false; // STELLARTUNE(trim): the bundled FFmpeg decoder is gone; platform only
             for (MediaCodecInfo info : new MediaCodecList(MediaCodecList.ALL_CODECS).getCodecInfos()) {
                 if (info.isEncoder()) {
                     continue;

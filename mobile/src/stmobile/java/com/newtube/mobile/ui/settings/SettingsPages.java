@@ -91,16 +91,12 @@ public final class SettingsPages {
         switch (id) {
             case GENERAL:
                 return AppPages.general(context);
-            case VOICE:
-                return AppPages.voice(context);
             case CUSTOMIZE:
                 return AppPages.customize(context);
             case CUSTOMIZE_THEME:
                 return AppPages.customizeTheme(context);
             case THEMES:
                 return AppPages.themes(context);
-            case CUSTOMIZE_LISTS:
-                return AppPages.customizeLists(context);
             case CUSTOMIZE_PLAYER:
                 return AppPages.customizePlayer(context);
             case CUSTOMIZE_BARS:
@@ -111,26 +107,14 @@ public final class SettingsPages {
                 return AppPages.customizeEffects(context);
             case HAPTICS:
                 return AppPages.haptics(context);
-            case FEEDS:
-                return AppPages.feeds(context);
-            case FEEDS_TABS:
-                return AppPages.tabs(context);
-            case FEEDS_HIDDEN:
-                return AppPages.hidden(context);
-            case FEEDS_MENU:
-                return AppPages.videoMenu(context);
             case PLAYER_BUTTONS:
                 return AppPages.playerButtons(context);
-            case PLAYER_MENU:
-                return AppPages.playerMenu(context);
             case PRIVACY:
                 return AppPages.privacy(context);
             case PLAYBACK:
                 return PlayerPages.playback(context);
             case FULLSCREEN_INFO:
                 return PlayerPages.fullscreenInfo(context);
-            case PREVIEWS:
-                return PlayerPages.previews(context);
             case QUALITY:
                 return PlayerPages.quality(context);
             case AUDIO:
@@ -147,8 +131,6 @@ public final class SettingsPages {
                 return DownloadPages.smartOffline(context);
             case NOTIFICATIONS:
                 return NotificationPages.notifications(context);
-            case DISCORD:
-                return DiscordPages.discord(context);
             case BACKUP:
                 return AppPages.backup(context);
             case STORAGE:
@@ -159,12 +141,6 @@ public final class SettingsPages {
                 return PlayerPages.advanced(context);
             case ABOUT:
                 return about(context);
-            case TV_INSTALL:
-                return Build.VERSION.SDK_INT >= 26 ? TvInstall.page(context) : root(context);
-            case ABOUT_REPORTERS:
-                return AboutPeople.reporters(context);
-            case ABOUT_CONTRIBUTORS:
-                return AboutPeople.contributors(context);
             case ROOT:
             default:
                 return root(context);
@@ -177,8 +153,6 @@ public final class SettingsPages {
         // MEETUBE: no account or coffee rows here - the You tab switches accounts, About thanks.
         rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_group_app)));
         // MEETUBE(profiles): not ic_settings_account, the search takes that one for the account row.
-        rows.add(SettingsRow.action(R.drawable.ic_mobile_account, context.getString(R.string.profiles_title), null,
-                page -> com.newtube.mobile.ui.profiles.ProfilePickerActivity.openFromSettings(page.requireActivity())));
         rows.add(SettingsRow.page(R.drawable.ic_settings_general, context.getString(R.string.mobile_settings_general),
                 context.getString(R.string.mobile_settings_general_summary), GENERAL));
         rows.add(SettingsRow.page(R.drawable.ic_settings_customize, context.getString(R.string.mobile_settings_customize),
@@ -197,8 +171,6 @@ public final class SettingsPages {
         rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_group_video)));
         rows.add(SettingsRow.page(R.drawable.ic_settings_playback, context.getString(R.string.mobile_settings_playback),
                 context.getString(R.string.mobile_settings_playback_summary), PLAYBACK));
-        rows.add(SettingsRow.page(R.drawable.ic_player_autoplay, context.getString(R.string.mobile_settings_previews),
-                context.getString(R.string.mobile_settings_previews_summary), PREVIEWS));
         rows.add(SettingsRow.page(R.drawable.ic_settings_quality, context.getString(R.string.mobile_settings_quality),
                 null, QUALITY).summary(() -> PlayerPages.qualitySummary(context)));
         rows.add(SettingsRow.page(R.drawable.ic_settings_audio, context.getString(R.string.mobile_settings_audio_quality),
@@ -211,8 +183,6 @@ public final class SettingsPages {
                 null, DEARROW).summary(() -> PlayerPages.deArrowSummary(context)));
 
         rows.add(SettingsRow.header(context.getString(R.string.mobile_settings_group_other)));
-        rows.add(SettingsRow.action(R.drawable.ic_about_groups, context.getString(R.string.party_title), null,
-                page -> com.newtube.mobile.ui.party.PartySheet.show(page.requireContext())));
         rows.add(SettingsRow.page(R.drawable.ic_settings_backup, context.getString(R.string.mobile_settings_backup),
                 context.getString(R.string.mobile_settings_backup_summary), BACKUP));
         rows.add(SettingsRow.page(R.drawable.ic_settings_storage, context.getString(R.string.mobile_settings_storage),
@@ -229,17 +199,6 @@ public final class SettingsPages {
         for (SettingsRow row : rows) { // the top list stays minimal: names only, what is inside shows on the page
             row.summary = null;
         }
-        if (!com.newtube.mobile.ui.meetune.MeeTune.off(context)) rows.add(SettingsRow.custom(context.getString(R.string.meetune_link_meetune), (parent, page) -> {
-            Context c = parent.getContext();
-            while (!(c instanceof android.app.Activity) && c instanceof android.content.ContextWrapper) {
-                c = ((android.content.ContextWrapper) c).getBaseContext();
-            }
-            android.app.Activity activity = (android.app.Activity) c;
-            return com.newtube.mobile.ui.meetune.MeeTune.switchLink(activity,
-                    activity.getString(R.string.meetune_link_meetune),
-                    v -> com.newtube.mobile.ui.meetune.MeeTune.open(activity));
-        }));
-
         return new Page(context.getString(R.string.header_settings), rows);
     }
 
@@ -258,79 +217,22 @@ public final class SettingsPages {
     private static Page about(Context context) {
         List<SettingsRow> rows = new ArrayList<>();
         rows.add(SettingsRow.header(context.getString(R.string.mobile_about_creator)));
-        rows.add(SettingsRow.custom(context.getString(R.string.mobile_about_dev_name), SettingsPages::aboutCard));
 
-        if (AppUpdatePresenter.isInAppUpdatesDisabled()) {
-            // Store build (-Pfdroid): the version stays, the update row and switch go.
-            rows.add(icon(R.drawable.ic_mobile_update,
-                    SettingsRow.action(context.getString(R.string.mobile_settings_version), versionLine(context), page -> { })));
-        } else {
-            rows.add(icon(R.drawable.ic_mobile_update, SettingsRow.action(context.getString(R.string.check_for_updates),
-                    versionLine(context), page -> AppUpdatePresenter.instance(page.requireContext()).start(true))));
-            AppUpdateChecker checker = new AppUpdateChecker(context, null);
-            rows.add(icon(R.drawable.ic_about_notifications, SettingsRow.toggle(context.getString(R.string.check_updates_auto),
-                    context.getString(R.string.mobile_settings_update_notify_summary),
-                    checker::isUpdateCheckEnabled, on -> {
-                        checker.setUpdateCheckEnabled(on);
-                        // MEETUBE(update notify): the background check follows this switch
-                        com.newtube.mobile.update.UpdateNotifyWorker.schedule(context);
-                    })));
-            // MEETUBE(update pop-up): "Don't ask again" on the pop-up turns this off.
-            com.newtube.mobile.update.AppUpdates updates = com.newtube.mobile.update.AppUpdates.instance(context);
-            rows.add(icon(R.drawable.ic_about_campaign, SettingsRow.toggle(context.getString(R.string.mobile_settings_update_prompt),
-                    context.getString(R.string.mobile_settings_update_prompt_summary),
-                    () -> !updates.isPromptOff(), on -> updates.setPromptOff(!on))));
-        }
+        // STELLARTUNE(updater): updates are off until the app has its own manifest (see
+        // AppUpdatePresenter.setInAppUpdatesDisabled(true) in MobileMainApplication).
+        rows.add(icon(R.drawable.ic_mobile_update,
+                SettingsRow.action(context.getString(R.string.mobile_settings_version), versionLine(context), page -> { })));
 
         rows.add(SettingsRow.divider());
-        rows.add(SettingsRow.page(R.drawable.ic_about_groups, context.getString(R.string.mobile_about_reporters),
-                context.getString(R.string.mobile_about_reporters_summary), ABOUT_REPORTERS));
-        rows.add(SettingsRow.page(R.drawable.ic_about_handshake, context.getString(R.string.mobile_about_contributors),
-                context.getString(R.string.mobile_about_contributors_summary), ABOUT_CONTRIBUTORS));
+        // STELLARTUNE(credits): the base projects this app stands on.
+        rows.add(SettingsRow.note(context.getString(R.string.stellartune_about_lineage)));
         rows.add(icon(R.drawable.ic_about_code, SettingsRow.action(context.getString(R.string.about_source_code),
                 context.getString(R.string.about_source_code_url).replace("https://", ""),
                 page -> Utils.openLinkExt(page.requireContext(), context.getString(R.string.about_source_code_url)))));
         rows.add(icon(R.drawable.ic_about_gavel, SettingsRow.action(context.getString(R.string.about_license),
                 context.getString(R.string.about_license_name),
                 page -> Utils.openLinkExt(page.requireContext(), context.getString(R.string.about_license_url)))));
-        rows.add(SettingsRow.custom(context.getString(R.string.mobile_about_tv_title), SettingsPages::tvTeaser));
-        rows.add(SettingsRow.custom(context.getString(R.string.mobile_about_desktop_title), SettingsPages::desktopTeaser));
-
         return new Page(context.getString(R.string.about_app, context.getString(R.string.app_name)), rows);
-    }
-
-    /**
-     * MEETUBE(about): a look at MeeTube TV at the bottom of About. The card leans with the phone and the
-     * screenshot, a little zoomed, pans inside its rounded window. The button opens Install on TV.
-     */
-    private static android.view.View tvTeaser(@NonNull android.view.ViewGroup parent, @NonNull SettingsAdapter.Listener page) {
-        Context context = parent.getContext();
-        android.view.View card = android.view.LayoutInflater.from(context).inflate(R.layout.item_mobile_about_tv, parent, false);
-        card.findViewById(R.id.about_tv_window).setClipToOutline(true);
-        card.findViewById(R.id.about_tv_install).setOnClickListener(v -> {
-            if (Build.VERSION.SDK_INT >= 26 && page instanceof SettingsPageFragment) {
-                ((SettingsPageFragment) page).openPage(TV_INSTALL);
-            } else {
-                Utils.openLinkExt(context, "https://github.com/yashoncode/meetube-tv");
-            }
-        });
-        card.findViewById(R.id.about_tv_repo).setOnClickListener(v ->
-                Utils.openLinkExt(context, "https://github.com/yashoncode/meetube-tv"));
-        TiltParallax.attach((android.view.ViewGroup) card, 0.6f, card.findViewById(R.id.about_tv_shot));
-        return card;
-    }
-
-    /** MEETUBE(about): MeeTube Desktop's banner, under MeeTube TV's card. The button opens its downloads. */
-    private static android.view.View desktopTeaser(@NonNull android.view.ViewGroup parent, @NonNull SettingsAdapter.Listener page) {
-        Context context = parent.getContext();
-        android.view.View card = android.view.LayoutInflater.from(context).inflate(R.layout.item_mobile_about_desktop, parent, false);
-        card.findViewById(R.id.about_desktop_banner).setClipToOutline(true);
-        card.findViewById(R.id.about_desktop_banner).setOnClickListener(v ->
-                Utils.openLinkExt(context, "https://github.com/yashoncode/meetube-desktop"));
-        card.findViewById(R.id.about_desktop_get).setOnClickListener(v ->
-                Utils.openLinkExt(context, "https://github.com/yashoncode/meetube-desktop/releases/latest"));
-        TiltParallax.attach((android.view.ViewGroup) card, 0.6f);
-        return card;
     }
 
     /** MEETUBE(about): an About row's icon, in the same glass bead as the top level's. */
@@ -339,35 +241,5 @@ public final class SettingsPages {
         return row;
     }
 
-    /**
-     * MEETUBE(about): who makes MeeTube - the GitHub photo, name and handle (each opens the profile),
-     * the coffee pill, and Star, Share and Send log as glass buttons.
-     */
-    private static android.view.View aboutCard(@NonNull android.view.ViewGroup parent, @NonNull SettingsAdapter.Listener page) {
-        Context context = parent.getContext();
-        android.view.View card = android.view.LayoutInflater.from(context)
-                .inflate(R.layout.item_mobile_about_header, parent, false);
-        android.view.View.OnClickListener profile = v -> Utils.openLinkExt(context, context.getString(R.string.mobile_about_dev_url));
-        for (int id : new int[] {R.id.about_avatar, R.id.about_name, R.id.about_handle}) {
-            card.findViewById(id).setOnClickListener(profile);
-        }
-        card.findViewById(R.id.about_avatar).setContentDescription(context.getString(R.string.mobile_about_made_by,
-                context.getString(R.string.mobile_about_dev_name)));
-        card.findViewById(R.id.about_coffee).setOnClickListener(v -> CoffeeSheet.show(context));
-        card.findViewById(R.id.about_star).setOnClickListener(v -> AboutShareRows.star(context));
-        card.findViewById(R.id.about_share).setOnClickListener(v -> AboutShareRows.share(context));
-        card.findViewById(R.id.about_log).setOnClickListener(v -> com.newtube.mobile.ui.common.ReportForm.show(context));
-        ((android.widget.TextView) card.findViewById(R.id.about_terminal)).setText(androidx.core.text.HtmlCompat.fromHtml(
-                context.getString(R.string.mobile_about_coffee_note), androidx.core.text.HtmlCompat.FROM_HTML_MODE_LEGACY));
-        // A view animation, not an animator: it only runs while the card is drawn.
-        android.view.animation.AlphaAnimation blink = new android.view.animation.AlphaAnimation(1f, 0f);
-        blink.setDuration(1060);
-        blink.setRepeatCount(android.view.animation.Animation.INFINITE);
-        blink.setInterpolator(t -> t < 0.5f ? 0f : 1f);
-        card.findViewById(R.id.about_cursor).startAnimation(blink);
-        TiltParallax.attach((android.view.ViewGroup) card, card.findViewById(R.id.about_avatar), card.findViewById(R.id.about_name),
-                card.findViewById(R.id.about_handle), card.findViewById(R.id.about_terminal_box),
-                card.findViewById(R.id.about_coffee), card.findViewById(R.id.about_buttons));
-        return card;
-    }
+
 }

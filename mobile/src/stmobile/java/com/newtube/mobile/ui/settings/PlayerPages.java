@@ -66,62 +66,6 @@ public final class PlayerPages {
     // ---------------------------------------------------------------------------------------------
 
     /** MEETUBE(autoplay previews): Home's and the feeds' muted card previews, on their own page, with their quality. */
-    static SettingsPages.Page previews(Context context) {
-        List<SettingsRow> rows = new ArrayList<>();
-        // MEETUBE(home autoplay): the centred Home card plays muted, as on YouTube. Off by default.
-        rows.add(SettingsRow.<Integer>choice(context.getString(R.string.mobile_settings_home_autoplay))
-                .option(context.getString(R.string.mobile_settings_home_autoplay_off),
-                        context.getString(R.string.mobile_settings_home_autoplay_off_desc),
-                        com.newtube.mobile.ui.browse.HomePreview.OFF)
-                .option(context.getString(R.string.mobile_settings_home_autoplay_wifi),
-                        context.getString(R.string.mobile_settings_home_autoplay_wifi_desc),
-                        com.newtube.mobile.ui.browse.HomePreview.WIFI)
-                .option(context.getString(R.string.mobile_settings_home_autoplay_always),
-                        context.getString(R.string.mobile_settings_home_autoplay_always_desc),
-                        com.newtube.mobile.ui.browse.HomePreview.ALWAYS)
-                .bind(() -> com.newtube.mobile.ui.browse.HomePreview.mode(context),
-                        mode -> com.newtube.mobile.ui.browse.HomePreview.setMode(context, mode)));
-        // MEETUBE(feed autoplay): the same, on Search, Subscriptions and channel pages. Its own choice, off by default.
-        rows.add(SettingsRow.<Integer>choice(context.getString(R.string.mobile_settings_feed_autoplay))
-                .option(context.getString(R.string.mobile_settings_home_autoplay_off),
-                        context.getString(R.string.mobile_settings_feed_autoplay_off_desc),
-                        com.newtube.mobile.ui.browse.HomePreview.OFF)
-                .option(context.getString(R.string.mobile_settings_home_autoplay_wifi),
-                        context.getString(R.string.mobile_settings_feed_autoplay_wifi_desc),
-                        com.newtube.mobile.ui.browse.HomePreview.WIFI)
-                .option(context.getString(R.string.mobile_settings_home_autoplay_always),
-                        context.getString(R.string.mobile_settings_home_autoplay_always_desc),
-                        com.newtube.mobile.ui.browse.HomePreview.ALWAYS)
-                .bind(() -> com.newtube.mobile.ui.browse.HomePreview.feedMode(context),
-                        mode -> com.newtube.mobile.ui.browse.HomePreview.setFeedMode(context, mode)));
-        // How long a card waits, once the feed stops, before its preview plays.
-        SettingsRow.Choice<Integer> delay = SettingsRow.<Integer>choice(context.getString(R.string.mobile_settings_preview_delay))
-                .option(context.getString(R.string.mobile_settings_preview_delay_now),
-                        com.newtube.mobile.ui.browse.HomePreview.SETTLE_MS);
-        for (int seconds : new int[] {1, 2, 3, 5}) {
-            delay.option(context.getResources().getQuantityString(R.plurals.mobile_settings_preview_delay_seconds, seconds, seconds),
-                    seconds * 1000);
-        }
-        rows.add(delay.bind(() -> com.newtube.mobile.ui.browse.HomePreview.delayMs(context),
-                ms -> com.newtube.mobile.ui.browse.HomePreview.setDelayMs(context, ms)));
-        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_home_preview_continue),
-                context.getString(R.string.mobile_settings_home_preview_continue_summary),
-                () -> com.newtube.mobile.ui.browse.HomePreview.continues(context),
-                on -> com.newtube.mobile.ui.browse.HomePreview.setContinues(context, on)));
-
-        // Up to 4K; 480p stays the default (the cap the preview always had).
-        String[] heights = {"360p", "480p", "720p", "1080p", "1440p", "4K"};
-        int[] values = {360, 480, 720, 1080, 1440, 2160};
-        SettingsRow.Choice<Integer> quality = SettingsRow.choice(context.getString(R.string.mobile_settings_preview_quality));
-        for (int i = 0; i < values.length; i++) {
-            quality.option(heights[i], values[i] == 480 ? context.getString(R.string.mobile_settings_preview_quality_480_desc)
-                    : values[i] == 2160 ? context.getString(R.string.mobile_settings_preview_quality_4k_desc) : null, values[i]);
-        }
-        rows.add(quality.bind(() -> com.newtube.mobile.ui.browse.HomePreview.quality(context),
-                height -> com.newtube.mobile.ui.browse.HomePreview.setQuality(context, height)));
-        return new SettingsPages.Page(context.getString(R.string.mobile_settings_previews), rows);
-    }
-
     static SettingsPages.Page playback(Context context) {
         List<SettingsRow> rows = new ArrayList<>();
         PlayerData playerData = PlayerData.instance(context);
@@ -1243,32 +1187,6 @@ public final class PlayerPages {
     // Advanced
     // ---------------------------------------------------------------------------------------------
 
-    private static void editGeminiKey(SettingsPageFragment page) {
-        Context context = page.requireContext();
-        android.widget.EditText field = new android.widget.EditText(context);
-        field.setSingleLine(true);
-        field.setHint(R.string.mobile_ask_key_hint);
-        field.setText(com.newtube.mobile.ui.playback.AskSheet.key(context));
-        field.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
-        android.widget.FrameLayout box = new android.widget.FrameLayout(context);
-        int pad = Math.round(20 * context.getResources().getDisplayMetrics().density);
-        box.setPadding(pad, pad / 2, pad, 0);
-        box.addView(field);
-        page.showDialog(new com.google.android.material.dialog.MaterialAlertDialogBuilder(page.requireActivity(), R.style.MobileAlertDialog)
-                .setTitle(R.string.mobile_settings_gemini_key)
-                .setView(box)
-                .setPositiveButton(R.string.mobile_settings_gemini_key_save, (d, w) -> {
-                    com.newtube.mobile.ui.playback.AskSheet.setKey(context, field.getText().toString());
-                    if (page.isAdded()) page.rebuild();
-                })
-                .setNeutralButton(R.string.mobile_settings_gemini_key_clear, (d, w) -> {
-                    com.newtube.mobile.ui.playback.AskSheet.setKey(context, "");
-                    if (page.isAdded()) page.rebuild();
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show());
-    }
-
     static SettingsPages.Page advanced(Context context) {
         List<SettingsRow> rows = new ArrayList<>();
         PlayerData playerData = PlayerData.instance(context);
@@ -1377,11 +1295,6 @@ public final class PlayerPages {
                 context.getString(R.string.mobile_settings_web_home_summary),
                 () -> webHome(context), on -> setWebHome(context, on)).needsRestart());
 
-        // MEETUBE(ask): the key Ask about this video sends to Gemini.
-        rows.add(SettingsRow.action(0, context.getString(R.string.mobile_settings_gemini_key),
-                () -> context.getString(com.newtube.mobile.ui.playback.AskSheet.key(context).isEmpty()
-                        ? R.string.mobile_settings_gemini_key_unset : R.string.mobile_settings_gemini_key_set),
-                PlayerPages::editGeminiKey));
         rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_shake_report),
                 context.getString(R.string.mobile_settings_shake_report_summary),
                 () -> com.newtube.mobile.ui.common.ShakeReport.isOn(context),

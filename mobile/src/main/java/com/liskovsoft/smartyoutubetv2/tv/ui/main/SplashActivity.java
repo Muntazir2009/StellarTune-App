@@ -27,23 +27,10 @@ public class SplashActivity extends MotherActivity implements SplashView {
         }
         com.newtube.mobile.ui.common.AppShortcuts.fromIntent(mNewIntent); // issue #378
 
-        if (restorePictureInPictureIfLauncherIntent(mNewIntent)) {
-            finish();
-            return;
-        }
-
         // Issue #724: Android brings the running app forward on an icon tap only when that same icon
         // started it. Started from a shortcut or a widget, or with another app icon picked since, the
         // tap lands here on top of the open screens, and Home covered MeeTune and its playing song.
         if (!isTaskRoot() && isLauncherIntent(mNewIntent)) {
-            finish();
-            return;
-        }
-
-        // MEETUBE(setup): a new install opens the setup first, and it opens this again when done. A
-        // shared link still goes straight to its video.
-        if (isLauncherIntent(mNewIntent) && com.newtube.mobile.ui.settings.MobileSetupActivity.isDue(this)) {
-            startActivity(com.newtube.mobile.ui.settings.MobileSetupActivity.firstRun(this));
             finish();
             return;
         }
@@ -69,11 +56,6 @@ public class SplashActivity extends MotherActivity implements SplashView {
                 "splash onNewIntent data=" + (intent != null ? intent.getDataString() : null));
         mNewIntent = intent;
         com.newtube.mobile.ui.common.AppShortcuts.fromIntent(intent); // issue #378
-
-        if (restorePictureInPictureIfLauncherIntent(intent)) {
-            finish();
-            return;
-        }
 
         mPresenter.onViewInitialized();
     }
@@ -106,10 +88,4 @@ public class SplashActivity extends MotherActivity implements SplashView {
                 && intent.hasCategory(Intent.CATEGORY_LAUNCHER);
     }
 
-    private boolean restorePictureInPictureIfLauncherIntent(Intent intent) {
-        if (!isLauncherIntent(intent) || !(getApplication() instanceof MainApplication)) {
-            return false;
-        }
-        return ((MainApplication) getApplication()).restorePictureInPictureFromLauncher(this);
-    }
 }

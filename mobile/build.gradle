@@ -48,7 +48,7 @@ abstract class CopyRenamedApks extends DefaultTask {
         builtArtifacts.elements.each { artifact ->
             def abi = artifact.filters.find { it.filterType.toString() == 'ABI' }?.identifier ?: 'universal'
             def version = (artifact.versionName ?: 'unknown').split(' ')[0] // without the code name
-            def outputFile = new File(outputDirectory, "MeeTube_${version}_${nameTag.get()}${abi}.apk")
+            def outputFile = new File(outputDirectory, "StellarTune_${version}_${nameTag.get()}${abi}.apk")
             Files.copy(new File(artifact.outputFile).toPath(), outputFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
         }
     }
@@ -169,9 +169,9 @@ android {
         def sourceDateEpoch = System.getenv('SOURCE_DATE_EPOCH')
         buildConfigField "long", "TIMESTAMP", (sourceDateEpoch ? (sourceDateEpoch as long) * 1000L : System.currentTimeMillis()) + "L"
         buildConfigField "boolean", "BENCHMARK", "false"
-        // NEWTUBE(fdroid): -Pfdroid turns the in-app updater off - F-Droid delivers the updates, and
-        // its inclusion policy forbids self-updates that aren't an explicit opt-in.
-        buildConfigField "boolean", "IN_APP_UPDATES", project.hasProperty('fdroid') ? "false" : "true"
+        // STELLARTUNE(updater): off until the app has its own release manifest; wire the URLs in
+        // common/src/main/res/values/update_urls.xml when that exists.
+        buildConfigField "boolean", "IN_APP_UPDATES", "false"
 
         // The content of Universal apk
         ndk {
@@ -184,16 +184,13 @@ android {
         }
     }
 
-    // https://stackoverflow.com/questions/37382057/android-apk-how-to-exclude-a-so-file-from-a-3rd-party-dependency-using-gradle
-    // armeabi-v7a backward compatible with arm64-v8a, x86 -> x86_64 etc
+    // STELLARTUNE(size): the x86 split (WSL) is dropped; phones are arm.
     splits {
         abi {
             enable = true
             reset()
-            // Note, Android could soon start warning users when they run 32-bit apps
-            //include 'x86', 'x86_64', 'armeabi-v7a', 'arm64-v8a' //select ABIs to build APKs for
-            include 'armeabi-v7a', 'arm64-v8a', 'x86' // v7a main build, x86 for WSL, v8a for Pixel Tablet (no 32 bit support)
-            universalApk = true //generate an additional APK that contains all the ABIs
+            include 'armeabi-v7a', 'arm64-v8a'
+            universalApk = true
         }
     }
 
@@ -250,24 +247,13 @@ android {
             signingConfig keystorePropertiesFile.exists() ? signingConfigs.release : signingConfigs.debug
             if (!keystorePropertiesFile.exists()) {
                 applicationIdSuffix ".debug"
-            } else if (project.hasProperty('sideBySide')) {
-                // Device checks on the owner's phone (-PsideBySide): its own app id, data and (no)
-                // account next to the daily driver, so a test never plays on his account.
-                // -PsideBySide=auth: a second id for the signed-in benchmark, which signs in to the
-                // owner's account (his OK, 2026-09-29) while ".check" stays signed out. Benchmark
-                // builds never write to the account's history (MobileMainApplication).
-                applicationIdSuffix project.property('sideBySide') == 'auth' ? ".auth" : ".check"
             }
         }
     }
 
     sourceSets {
-        androidTest.java.srcDir '../sabr-media3/src/testSupport/java'
-        // Optional, generated synthetic input for explicitly opted-in link comparisons.
-        // Generate with tools/generate-sabr-comparison-fixtures.sh; never part of the app APK.
-        androidTest.assets.srcDir layout.buildDirectory.dir('generated/sabrComparisonAssets').get().asFile
-        // Reuse the generated offline media fixture only in the benchmark APK, never release.
-        benchmark.assets.srcDir 'src/debug/assets'
+        // STELLARTUNE(trim): sabr instrumentation fixtures and the benchmark APK are gone with
+        // the sabr-media3 and macrobenchmark modules.
     }
 
     packagingOptions {
@@ -278,14 +264,9 @@ android {
         }
     }
 
-    // MEETUBE(size): only the languages MeeTube itself is translated into. The libraries (Material,
-    // AppCompat, media3) carry ~80 more, whose strings would sit next to English app text anyway.
-    // A new translation adds its locale here.
+    // STELLARTUNE(languages): English only (user decision 2027-01-01).
     androidResources {
-        localeFilters += ['en', 'ar', 'az', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el', 'es', 'et', 'fa-rIR',
-                'fi', 'fr', 'gl-rES', 'he', 'hi', 'hr', 'hu', 'hy', 'in', 'it', 'iw', 'ja', 'ko', 'lt',
-                'lv', 'mo', 'nb', 'nl', 'pl', 'pt', 'pt-rBR', 'pt-rPT', 'ro', 'ru', 'sk', 'sl', 'sq',
-                'sr', 'sv', 'ta', 'te', 'th', 'tr', 'uk', 'vi', 'zh', 'zh-rCN', 'zh-rTW']
+        localeFilters += ['en']
     }
 
     lint {
@@ -314,23 +295,16 @@ android {
     // flavor so its source set (src/stmobile/) keeps applying without a directory move.
     productFlavors {
         stmobile {
-            // Brand-neutral, GitHub-verifiable applicationId (io.github.<user>.*) chosen so the
-            // package name never has to change if the app is ever renamed — "arc" ties to the
-            // arch-"n" launcher mark (Catalan for "arch"). This ID is permanent once released;
-            // do not couple it to the marketing name. See docs/gtm + the legal-risk memo.
-            applicationId "io.yash.meetube"
+            // STELLARTUNE(brand): StellarTune's own permanent application ID (user-picked,
+            // 2027-01-01). The launcher icon aliases, widget actions and search authorities
+            // interpolate ${applicationId}, so they follow automatically.
+            applicationId "io.qzz.muntazir.stellartune"
             minSdk = 24 // media3 1.10.x floor is 23; 24 = project-wide minimum
             targetSdk = project.ext.targetSdkVersion
-            // NewTube versions independently of upstream SmartTube (defaultConfig carries the
-            // fork-point 31.97/2387). versionCode starts at 10000 - above upstream's code so
-            // existing test installs upgrade in place - and encodes the version:
-            // 1.0.0 -> 10000, 1.0.1 -> 10001, 1.1.0 -> 10100, 2.0.0 -> 20000.
-            // MEETUBE: every release has a code name after its number (Settings > About, App info);
-            // APK files and the update manifest use the number alone.
-            versionCode 30908
-            // Telegram betas (tools/telegram_beta.py) pass -PbetaVersion=3.6.5.N: same versionCode,
-            // so a beta installs over the release and the next release updates it.
-            versionName project.findProperty('betaVersion') ? "${project.betaVersion} Beta" : "3.9.8 Last Dance"
+            // STELLARTUNE: version lineage starts at StellarTune 1.0.0; the code encodes it
+            // (1.0.0 -> 10000, 1.0.1 -> 10001, 1.1.0 -> 10100, 2.0.0 -> 20000).
+            versionCode 10000
+            versionName project.findProperty('betaVersion') ? "${project.betaVersion} Beta" : "1.0.0 First Light"
         }
     }
 }
@@ -349,10 +323,8 @@ androidComponents {
         variant.artifacts.use(copyTask).wiredWith { it.input }.toListenTo(SingleArtifact.APK.INSTANCE)
     }
 
-    // Install-time ART profile (see EmbeddedArtProfileTask) for the non-debuggable builds that get
-    // installed and timed: release, and benchmark (release-derived) so it can be measured.
+    // Install-time ART profile (see EmbeddedArtProfileTask).
     onVariants(selector().withBuildType('release')) { variant -> registerEmbeddedArtProfile(variant) }
-    onVariants(selector().withBuildType('benchmark')) { variant -> registerEmbeddedArtProfile(variant) }
 }
 
 def registerEmbeddedArtProfile(variant) {
@@ -412,24 +384,22 @@ dependencies {
     // Images over OkHttp: HTTP/2, one connection per image host, fetches that don't hold Glide's threads.
     implementation 'com.github.bumptech.glide:okhttp3-integration:' + glideVersion
     annotationProcessor 'com.github.bumptech.glide:compiler:' + glideVersion
-    implementation 'com.github.zjupure:webpdecoder:' + webpDecoderVersion
+    // STELLARTUNE(trim): webpdecoder dropped - upstream repo deleted, JitPack serves nothing, and
+    // nothing in the music code references it; static WebP decodes natively on API 24+.
 
     //////// BEGIN PLAYER ENGINE /////////
 
-    // NEWTUBE(media3): the player engine is androidx.media3 (modern ExoPlayer); the vendored
-    // exoplayer-amzn-2.10.6 fork was deleted in the phone-only port (the shared
-    // FormatItem/MediaTrack DTO layer is engine-neutral now). 1.10.1 needs compileSdk 35+
-    // (we build against 37) and AGP 8.1+. Keep in sync with doubletapplayerview-media3.
+    // NEWTUBE(media3): the player engine is androidx.media3 (modern ExoPlayer). 1.10.1 needs
+    // compileSdk 35+ (we build against 37). STELLARTUNE(trim): the FFmpeg Dolby/DTS decoder is
+    // gone (video audio codecs; platform Opus/AAC cover music) and sabr-media3 (shipped
+    // disabled) is gone with its module. HLS stays: the playback core routes live-stream links
+    // through it (Media3SourceFactory/HlsOneVoice), and doubletapplayerview stays: its view is
+    // the player's video surface (activity_mobile_playback.xml).
     stmobileImplementation 'androidx.media3:media3-exoplayer:' + media3Version
     stmobileImplementation 'androidx.media3:media3-exoplayer-dash:' + media3Version
     stmobileImplementation 'androidx.media3:media3-exoplayer-hls:' + media3Version
     stmobileImplementation 'androidx.media3:media3-datasource-okhttp:' + media3Version
     stmobileImplementation 'androidx.media3:media3-ui:' + media3Version
-    // Dolby (E-AC-3 / AC-3) on phones without a licensed decoder: Jellyfin's prebuilt FFmpeg
-    // extension (~1.4 MB per ABI; also TrueHD, DTS). Placed after the platform decoders
-    // (EXTENSION_RENDERER_MODE_ON), so it only plays what the phone can't. Built against media3
-    // 1.9.0; its renderer implements every abstract method 1.10.1 has. Bump with media3.
-    stmobileImplementation 'org.jellyfin.media3:media3-ffmpeg-decoder:1.9.0+1'
     // MEETUBE(issue #665): MP3 audio downloads. LAME ported to Java (LGPL), no native code; Android has no MP3 encoder.
     stmobileImplementation 'de.sciss:jump3r:1.0.5'
     // MEETUBE(android auto, issue #253): CarMediaService's library session for the car.
@@ -443,7 +413,6 @@ dependencies {
     stmobileCompileOnly 'com.google.errorprone:error_prone_annotations:2.48.0'
     stmobileCompileOnly 'org.checkerframework:checker-qual:3.43.0'
     stmobileImplementation dependencies.project(':doubletapplayerview-media3')
-    stmobileImplementation dependencies.project(':sabr-media3')
     // NEWTUBE(update-flow): the phone's update sheet drives the updater directly (AppUpdates)
     stmobileImplementation dependencies.project(':appupdatechecker2')
 
@@ -456,10 +425,6 @@ dependencies {
     androidTestImplementation 'androidx.test:runner:' + testXSupportVersion
     androidTestImplementation 'androidx.test:rules:' + testXSupportVersion
     androidTestImplementation 'androidx.test.espresso:espresso-core:' + espressoVersion
-    // The older proof keeps its own test-only proto namespace. Production SABR has a separate
-    // namespace/runtime dependency in :sabr-media3; no proof inspector enters release APKs.
-    androidTestImplementation 'com.google.protobuf:protobuf-javalite:3.22.3'
-    testImplementation 'com.google.protobuf:protobuf-javalite:3.22.3'
 
     implementation dependencies.project(':common')
     implementation dependencies.project(':sharedutils')
@@ -469,62 +434,15 @@ dependencies {
     implementation 'io.reactivex.rxjava3:rxandroid:' + rxAndroidVersion
     implementation 'io.reactivex.rxjava3:rxjava:' + rxJavaVersion
 
-    // Casting (Route B): DialDiscovery drives DIAL device probes through OkHttpManager's shared
-    // client, which needs okhttp on this module's own compile classpath (sharedutils declares it
-    // as `implementation`, so it isn't exposed transitively). Same version-pinned coordinate the
-    // :common module already declares for WebProxyDialog; the root build forces okhttpVersion.
+    // OkHttp on this module's own compile classpath (sharedutils declares it as `implementation`,
+    // so it isn't exposed transitively). Same version-pinned coordinate the root build forces.
     implementation 'com.squareup.okhttp3:okhttp:' + okhttpVersion
-    // MEETUBE(voice-over): Yandex's voice translation API speaks protobuf (VoiceTranslator); the
-    // same runtime sabr-media3 already ships, on this module's own compile classpath.
+    // Yandex voice-over (HlsOneVoice picks a dub track in an HLS manifest) speaks protobuf; it
+    // rides the same runtime dependency the player's HLS path compiles against.
+    // STELLARTUNE(trim): dadb (TV install) and conscrypt (ByeByeDPI) are removed with their features.
     implementation 'com.google.protobuf:protobuf-javalite:3.22.3'
 
-    // MEETUBE(tv install): ADB over Wi-Fi to install MeeTube TV from the phone
-    implementation 'dev.mobile:dadb:2.0.0'
-
     // debugImplementation 'com.squareup.leakcanary:leakcanary-android:2.14'
-
-    // ByeByeDPI fix
-    implementation 'org.conscrypt:conscrypt-android:' + conscryptVersion
 }
 
-// No production SABR engine is enabled. Generate only the schemas used by the instrumentation
-// proof; a pinned compiler keeps this reproducible without a machine-local protoc installation.
-configurations {
-    sabrProofProtoc
-}
-dependencies {
-    // MEETUBE: the compiler for the machine running the build (it was pinned to Linux only).
-    def os = System.getProperty('os.name').toLowerCase()
-    def arch = System.getProperty('os.arch') in ['aarch64', 'arm64'] ? 'aarch_64' : 'x86_64'
-    def protocTarget = os.contains('win') ? 'windows-x86_64' : (os.contains('mac') ? 'osx-' + arch : 'linux-' + arch)
-    sabrProofProtoc "com.google.protobuf:protoc:3.22.3:${protocTarget}@exe"
-}
-def sabrProofProtoRoot = file('src/androidTest/proto')
-def sabrProofGeneratedJava = layout.buildDirectory.dir('generated/sabrProof/java')
-def generateSabrProofProto = tasks.register('generateSabrProofProto', Exec) {
-    inputs.files(fileTree(sabrProofProtoRoot) { include '**/*.proto' })
-    inputs.files(configurations.sabrProofProtoc)
-    outputs.dir(sabrProofGeneratedJava)
-    doFirst {
-        def compiler = configurations.sabrProofProtoc.singleFile
-        if (!compiler.canExecute() && !compiler.setExecutable(true)) {
-            throw new GradleException('Cannot execute the SABR proof schema compiler')
-        }
-        def destination = sabrProofGeneratedJava.get().asFile
-        destination.mkdirs()
-        commandLine([compiler.absolutePath, '--proto_path=' + sabrProofProtoRoot.absolutePath,
-                     '--java_out=lite:' + destination.absolutePath]
-                + fileTree(sabrProofProtoRoot).matching { include '**/*.proto' }.files
-                    .sort { it.path }.collect { it.absolutePath })
-    }
-}
-android.sourceSets.androidTest.java.srcDir(sabrProofGeneratedJava.get().asFile)
-android.sourceSets.test.java.srcDir(sabrProofGeneratedJava.get().asFile)
-android.sourceSets.test.java.srcDir('src/androidTest/java/com/newtube/mobile/sabrproof')
-tasks.configureEach {
-    if (name.startsWith('compile') && (name.endsWith('AndroidTestJavaWithJavac')
-            || name.endsWith('UnitTestJavaWithJavac') || name.endsWith('AndroidTestKotlin')
-            || name.endsWith('UnitTestKotlin'))) {
-        dependsOn(generateSabrProofProto)
-    }
-}
+// STELLARTUNE(trim): the SABR proof protoc machinery is gone with the sabr-media3 module.

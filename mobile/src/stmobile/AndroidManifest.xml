@@ -52,7 +52,6 @@
     <!-- MeeTune's Phone music (issue #383): the songs already on the phone. -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <!-- MEETUBE(tv install): finding and reaching the TV on the Wi-Fi (asked for on Android 17+). -->
-    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
     <!-- The in-app updater hands its APK straight to Android's installer (AppUpdates.systemInstaller):
          from Android 11 these queries make the installers visible, so apps that also open APK files
@@ -72,11 +71,8 @@
          hardware unless a MulticastLock is held - see DialDiscovery); the cast session service
          holds a WifiLock + partial wakelock so the Lounge status stream survives screen-off.
          All three are normal, auto-granted permissions. -->
-    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <!-- Android 16+ Local Network Protection: runtime permission gating LAN multicast/unicast
          (SSDP/DIAL discovery). Unknown on older releases; requested before the cast picker. -->
-    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Background audio with the screen off: OEM battery managers kill optimized apps (BackgroundPlay). -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
@@ -114,16 +110,13 @@
         android:supportsRtl="true"
         android:enableOnBackInvokedCallback="true"
         tools:targetApi="33"
-        android:banner="@drawable/meetube_tv_banner"
         android:theme="@style/Theme.NewTube"
-        android:icon="@drawable/ic_meetube_mark_default"
+        android:icon="@drawable/ic_stellar_mark"
         tools:replace="android:name,android:theme,android:icon">
 
         <!-- TV autostart (boot, screen on, charger, shutdown...) for the remote control service,
              which the phone keeps off: an exported wake-on-everything receiver reads as malware. -->
-        <receiver
-            android:name="com.liskovsoft.smartyoutubetv2.common.misc.RemoteControlReceiver"
-            tools:node="remove" />
+        
 
         <!-- The TV manifest makes Splash singleInstance, which puts it in a separate task and
              forces Android's non-overridable cross-task slide when it routes into mobile Home.
@@ -156,491 +149,9 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity-alias>
-        <activity-alias
-            android:name="com.newtube.mobile.icon.Classic"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/app_icon_classic"
-            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <!-- MEETUBE(tv): the TV home screen's entry (the application's banner). -->
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name="com.newtube.mobile.icon.Fantasy"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/app_icon_fantasy"
-            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <!-- MEETUBE(tv): the TV home screen's entry (the application's banner). -->
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name="com.newtube.mobile.icon.GlassHeart"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/app_icon_glass_heart"
-            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <!-- MEETUBE(tv): the TV home screen's entry (the application's banner). -->
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name="com.newtube.mobile.icon.Ruby"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/app_icon_ruby"
-            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <!-- MEETUBE(tv): the TV home screen's entry (the application's banner). -->
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name="com.newtube.mobile.icon.Play"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/app_icon_play"
-            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <!-- MEETUBE(tv): the TV home screen's entry (the application's banner). -->
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name="com.newtube.mobile.icon.PlayDark"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/app_icon_play_dark"
-            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <!-- MEETUBE(tv): the TV home screen's entry (the application's banner). -->
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name="com.newtube.mobile.icon.Blaze"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/app_icon_blaze"
-            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <!-- MEETUBE(tv): the TV home screen's entry (the application's banner). -->
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <!-- MEETUBE(app icon): the icons above on the White, Red and Glass icon backgrounds (AppIcon). -->
-        <activity-alias
-            android:name="com.newtube.mobile.icon.DefaultWhite"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/app_icon_white"
-            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name="com.newtube.mobile.icon.DefaultRed"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/app_icon_red"
-            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name="com.newtube.mobile.icon.DefaultGlass"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/app_icon_glass"
-            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name="com.newtube.mobile.icon.ClassicWhite"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/app_icon_classic_white"
-            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name="com.newtube.mobile.icon.ClassicRed"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/app_icon_classic_red"
-            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name="com.newtube.mobile.icon.ClassicGlass"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/app_icon_classic_glass"
-            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name="com.newtube.mobile.icon.FantasyWhite"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/app_icon_fantasy_white"
-            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name="com.newtube.mobile.icon.FantasyRed"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/app_icon_fantasy_red"
-            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name="com.newtube.mobile.icon.FantasyGlass"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/app_icon_fantasy_glass"
-            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name="com.newtube.mobile.icon.GlassHeartWhite"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/app_icon_glass_heart_white"
-            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name="com.newtube.mobile.icon.GlassHeartRed"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/app_icon_glass_heart_red"
-            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name="com.newtube.mobile.icon.GlassHeartGlass"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/app_icon_glass_heart_glass"
-            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name="com.newtube.mobile.icon.RubyWhite"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/app_icon_ruby_white"
-            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name="com.newtube.mobile.icon.RubyRed"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/app_icon_ruby_red"
-            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name="com.newtube.mobile.icon.RubyGlass"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/app_icon_ruby_glass"
-            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name="com.newtube.mobile.icon.PlayWhite"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/app_icon_play_white"
-            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name="com.newtube.mobile.icon.PlayRed"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/app_icon_play_red"
-            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name="com.newtube.mobile.icon.PlayGlass"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/app_icon_play_glass"
-            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name="com.newtube.mobile.icon.PlayDarkWhite"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/app_icon_play_dark_white"
-            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name="com.newtube.mobile.icon.PlayDarkRed"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/app_icon_play_dark_red"
-            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name="com.newtube.mobile.icon.PlayDarkGlass"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/app_icon_play_dark_glass"
-            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name="com.newtube.mobile.icon.BlazeWhite"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/app_icon_blaze_white"
-            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name="com.newtube.mobile.icon.BlazeRed"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/app_icon_blaze_red"
-            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name="com.newtube.mobile.icon.BlazeGlass"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/app_icon_blaze_glass"
-            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name="com.newtube.mobile.icon.Chrome"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/app_icon_chrome"
-            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name="com.newtube.mobile.icon.RedCrt"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/app_icon_red_crt"
-            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name="com.newtube.mobile.icon.PixelPlay"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/app_icon_pixel_play"
-            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name="com.newtube.mobile.icon.StarryNight"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/app_icon_starry_night"
-            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-        <activity-alias
-            android:name="com.newtube.mobile.icon.ViceCity"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/app_icon_gta_vi"
-            android:targetActivity="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
-        </activity-alias>
-
-        <activity
-            android:name="com.newtube.mobile.ui.browse.MobileBrowseActivity"
-            android:exported="false"
-            android:supportsPictureInPicture="true"
-            android:launchMode="singleTop"
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden|uiMode"
-            android:screenOrientation="unspecified"
-            android:theme="@style/Theme.NewTube" />
+                                                                <!-- MEETUBE(app icon): the icons above on the White, Red and Glass icon backgrounds (AppIcon). -->
+                                                                                                                                                                                                                                        
+        
 
         <!--
           Touch player (Wave 2). configChanges covers orientation/screenSize/keyboardHidden so
@@ -690,17 +201,7 @@
             </intent-filter>
         </receiver>
         <!-- MEETUBE(widget): Quick actions (QuickActionsWidget), like the app icon's menu. -->
-        <receiver
-            android:name="com.newtube.mobile.ui.common.QuickActionsWidget"
-            android:label="@string/mobile_widget_quick_actions"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_quick_actions_info" />
-        </receiver>
+        
         <!-- MEETUBE(widget): the home screen's Now playing (NowPlayingWidget). -->
         <receiver
             android:name="com.newtube.mobile.ui.playback.NowPlayingWidget"
@@ -744,10 +245,7 @@
           notification with play/pause + disconnect. Same FGS pattern as MobilePlaybackService
           (first startForeground reached from the foreground; API 31+ rejection tolerated).
         -->
-        <service
-            android:name="com.newtube.mobile.casting.CastSessionService"
-            android:exported="false"
-            android:foregroundServiceType="mediaPlayback" />
+        
 
         <!--
           Video-download foreground service (downloads wave). Drains the download queue one
@@ -762,10 +260,7 @@
 
         <!-- NEWTUBE(update-flow): holds the app in the foreground while an update APK downloads,
              so leaving the app doesn't cut the transfer (UpdateDownloadService). -->
-        <service
-            android:name="com.newtube.mobile.update.UpdateDownloadService"
-            android:exported="false"
-            android:foregroundServiceType="dataSync" />
+        
 
         <!-- MEETUBE(settings-transfer): invisible host for the settings file's save / open pickers. -->
         <activity
@@ -812,13 +307,7 @@
           is still there to resume the install after Android's "Install unknown apps" screen.
           configChanges: a rotation keeps the sheet (the download state lives in AppUpdates).
         -->
-        <activity
-            android:name="com.newtube.mobile.ui.update.MobileUpdateActivity"
-            android:exported="false"
-            android:launchMode="singleTop"
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden|uiMode"
-            android:screenOrientation="unspecified"
-            android:theme="@style/Theme.NewTube.Dialog" />
+        
 
         <!--
           Touch Channel-Uploads list + Channel page (Wave 4a). Same singleInstance +
@@ -826,27 +315,10 @@
           launches with FLAG_ACTIVITY_NEW_TASK, and surviving rotation keeps the loaded
           content (and the presenter's in-flight Rx load) instead of recreating the screen.
         -->
-        <activity
-            android:name="com.newtube.mobile.ui.channel.MobileChannelUploadsActivity"
-            android:exported="false"
-            android:launchMode="singleTop"
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden|uiMode"
-            android:screenOrientation="unspecified"
-            android:theme="@style/Theme.NewTube" />
+        
 
-        <activity
-            android:name="com.newtube.mobile.ui.notifications.MobileNotificationsActivity"
-            android:exported="false"
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden|uiMode"
-            android:screenOrientation="unspecified"
-            android:theme="@style/Theme.NewTube" />
-        <activity
-            android:name="com.newtube.mobile.ui.channel.MobileChannelPostsActivity"
-            android:exported="false"
-            android:launchMode="singleTop"
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden|uiMode"
-            android:screenOrientation="unspecified"
-            android:theme="@style/Theme.NewTube" />
+        
+        
 
         <!-- MEETUNE: the music screen (Home / Explore / Library / Search). -->
         <activity
@@ -878,13 +350,7 @@
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
 
-        <activity
-            android:name="com.newtube.mobile.ui.channel.MobileChannelActivity"
-            android:exported="false"
-            android:launchMode="singleTop"
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden|uiMode"
-            android:screenOrientation="unspecified"
-            android:theme="@style/Theme.NewTube" />
+        
 
         <!--
           Touch Search screen (Wave 4b). Same singleInstance + configChanges pattern as the
@@ -893,14 +359,7 @@
           adjustResize so the results grid shrinks (rather than being covered) when the soft
           keyboard is up while typing a query.
         -->
-        <activity
-            android:name="com.newtube.mobile.ui.search.MobileSearchActivity"
-            android:exported="false"
-            android:launchMode="singleTop"
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden|uiMode"
-            android:screenOrientation="unspecified"
-            android:windowSoftInputMode="adjustResize"
-            android:theme="@style/Theme.NewTube" />
+        
 
         <!--
           Touch device-code sign-in screen (Wave 5, ARCHITECTURE.md section 7). Same
@@ -918,11 +377,7 @@
             android:theme="@style/Theme.NewTube" />
 
         <!-- MEETUBE(recap, #487): YouTube's Recap, full screen like a story. -->
-        <activity
-            android:name="com.newtube.mobile.ui.signin.MobileRecapActivity"
-            android:exported="false"
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden|uiMode"
-            android:theme="@style/Theme.NewTube.Dialog" />
+        
 
         <activity
             android:name="com.newtube.mobile.ui.signin.MobileWebSignInActivity"
@@ -947,13 +402,7 @@
           SponsorBlock / DeArrow "open link" actions leave the app instead of showing the TV QR
           web page. Translucent dialog theme avoids a black flash on this finish-in-onCreate screen.
         -->
-        <activity
-            android:name="com.newtube.mobile.ui.webbrowser.MobileWebBrowserActivity"
-            android:exported="false"
-            android:launchMode="singleTop"
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden|uiMode"
-            android:screenOrientation="unspecified"
-            android:theme="@style/Theme.NewTube.Dialog" />
+        
 
         <!--
           Companion-device / remote-control pairing (parity gap). Touch replacement for the Leanback
@@ -976,30 +425,12 @@
             android:theme="@style/Theme.NewTube" />
 
         <!-- MEETUBE(setup): the first-run setup, also opened from Settings > General. -->
-        <activity
-            android:name="com.newtube.mobile.ui.settings.MobileSetupActivity"
-            android:exported="false"
-            android:launchMode="singleTop"
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden|uiMode"
-            android:screenOrientation="unspecified"
-            android:theme="@style/Theme.NewTube" />
+        
 
         <!-- MEETUBE(profiles): "Who's watching?". -->
-        <activity
-            android:name="com.newtube.mobile.ui.profiles.ProfilePickerActivity"
-            android:exported="false"
-            android:launchMode="singleTop"
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden|uiMode"
-            android:screenOrientation="unspecified"
-            android:theme="@style/Theme.NewTube" />
+        
 
-        <activity
-            android:name="com.newtube.mobile.ui.adddevice.MobileAddDeviceActivity"
-            android:exported="false"
-            android:launchMode="singleTop"
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection|keyboardHidden|uiMode"
-            android:screenOrientation="unspecified"
-            android:theme="@style/Theme.NewTube" />
+        
 
         <!-- MEETUBE(android auto, issue #253): MeeTune in the car, sound only, on its own player
              (CarMediaService). The phone's player and screens never use it. The car shows it as MeeTune,
@@ -1020,162 +451,18 @@
         </service>
         <!-- The same service with the other app icons: AppIcon enables exactly one, so the car shows
              the icon picked in Settings. -->
-        <service
-            android:name="com.newtube.mobile.car.CarMediaService$Classic"
-            android:enabled="false"
-            android:icon="@mipmap/app_icon_classic"
-            android:label="@string/meetune_name"
-            android:exported="true"
-            android:foregroundServiceType="mediaPlayback">
-            <intent-filter>
-                <action android:name="androidx.media3.session.MediaLibraryService" />
-                <action android:name="android.media.browse.MediaBrowserService" />
-            </intent-filter>
-            <meta-data android:name="androidx.car.app.launchable" android:value="true" />
-        </service>
-        <service
-            android:name="com.newtube.mobile.car.CarMediaService$Fantasy"
-            android:enabled="false"
-            android:icon="@mipmap/app_icon_fantasy"
-            android:label="@string/meetune_name"
-            android:exported="true"
-            android:foregroundServiceType="mediaPlayback">
-            <intent-filter>
-                <action android:name="androidx.media3.session.MediaLibraryService" />
-                <action android:name="android.media.browse.MediaBrowserService" />
-            </intent-filter>
-            <meta-data android:name="androidx.car.app.launchable" android:value="true" />
-        </service>
-        <service
-            android:name="com.newtube.mobile.car.CarMediaService$GlassHeart"
-            android:enabled="false"
-            android:icon="@mipmap/app_icon_glass_heart"
-            android:label="@string/meetune_name"
-            android:exported="true"
-            android:foregroundServiceType="mediaPlayback">
-            <intent-filter>
-                <action android:name="androidx.media3.session.MediaLibraryService" />
-                <action android:name="android.media.browse.MediaBrowserService" />
-            </intent-filter>
-            <meta-data android:name="androidx.car.app.launchable" android:value="true" />
-        </service>
-        <service
-            android:name="com.newtube.mobile.car.CarMediaService$Ruby"
-            android:enabled="false"
-            android:icon="@mipmap/app_icon_ruby"
-            android:label="@string/meetune_name"
-            android:exported="true"
-            android:foregroundServiceType="mediaPlayback">
-            <intent-filter>
-                <action android:name="androidx.media3.session.MediaLibraryService" />
-                <action android:name="android.media.browse.MediaBrowserService" />
-            </intent-filter>
-            <meta-data android:name="androidx.car.app.launchable" android:value="true" />
-        </service>
-        <service
-            android:name="com.newtube.mobile.car.CarMediaService$Play"
-            android:enabled="false"
-            android:icon="@mipmap/app_icon_play"
-            android:label="@string/meetune_name"
-            android:exported="true"
-            android:foregroundServiceType="mediaPlayback">
-            <intent-filter>
-                <action android:name="androidx.media3.session.MediaLibraryService" />
-                <action android:name="android.media.browse.MediaBrowserService" />
-            </intent-filter>
-            <meta-data android:name="androidx.car.app.launchable" android:value="true" />
-        </service>
-        <service
-            android:name="com.newtube.mobile.car.CarMediaService$PlayDark"
-            android:enabled="false"
-            android:icon="@mipmap/app_icon_play_dark"
-            android:label="@string/meetune_name"
-            android:exported="true"
-            android:foregroundServiceType="mediaPlayback">
-            <intent-filter>
-                <action android:name="androidx.media3.session.MediaLibraryService" />
-                <action android:name="android.media.browse.MediaBrowserService" />
-            </intent-filter>
-            <meta-data android:name="androidx.car.app.launchable" android:value="true" />
-        </service>
-        <service
-            android:name="com.newtube.mobile.car.CarMediaService$Blaze"
-            android:enabled="false"
-            android:icon="@mipmap/app_icon_blaze"
-            android:label="@string/meetune_name"
-            android:exported="true"
-            android:foregroundServiceType="mediaPlayback">
-            <intent-filter>
-                <action android:name="androidx.media3.session.MediaLibraryService" />
-                <action android:name="android.media.browse.MediaBrowserService" />
-            </intent-filter>
-            <meta-data android:name="androidx.car.app.launchable" android:value="true" />
-        </service>
-        <service
-            android:name="com.newtube.mobile.car.CarMediaService$RedCrt"
-            android:enabled="false"
-            android:icon="@mipmap/app_icon_red_crt"
-            android:label="@string/meetune_name"
-            android:exported="true"
-            android:foregroundServiceType="mediaPlayback">
-            <intent-filter>
-                <action android:name="androidx.media3.session.MediaLibraryService" />
-                <action android:name="android.media.browse.MediaBrowserService" />
-            </intent-filter>
-            <meta-data android:name="androidx.car.app.launchable" android:value="true" />
-        </service>
-        <service
-            android:name="com.newtube.mobile.car.CarMediaService$Chrome"
-            android:enabled="false"
-            android:icon="@mipmap/app_icon_chrome"
-            android:label="@string/meetune_name"
-            android:exported="true"
-            android:foregroundServiceType="mediaPlayback">
-            <intent-filter>
-                <action android:name="androidx.media3.session.MediaLibraryService" />
-                <action android:name="android.media.browse.MediaBrowserService" />
-            </intent-filter>
-            <meta-data android:name="androidx.car.app.launchable" android:value="true" />
-        </service>
-        <service
-            android:name="com.newtube.mobile.car.CarMediaService$PixelPlay"
-            android:enabled="false"
-            android:icon="@mipmap/app_icon_pixel_play"
-            android:label="@string/meetune_name"
-            android:exported="true"
-            android:foregroundServiceType="mediaPlayback">
-            <intent-filter>
-                <action android:name="androidx.media3.session.MediaLibraryService" />
-                <action android:name="android.media.browse.MediaBrowserService" />
-            </intent-filter>
-            <meta-data android:name="androidx.car.app.launchable" android:value="true" />
-        </service>
-        <service
-            android:name="com.newtube.mobile.car.CarMediaService$StarryNight"
-            android:enabled="false"
-            android:icon="@mipmap/app_icon_starry_night"
-            android:label="@string/meetune_name"
-            android:exported="true"
-            android:foregroundServiceType="mediaPlayback">
-            <intent-filter>
-                <action android:name="androidx.media3.session.MediaLibraryService" />
-                <action android:name="android.media.browse.MediaBrowserService" />
-            </intent-filter>
-            <meta-data android:name="androidx.car.app.launchable" android:value="true" />
-        </service>
-        <service
-            android:name="com.newtube.mobile.car.CarMediaService$ViceCity"
-            android:enabled="false"
-            android:icon="@mipmap/app_icon_gta_vi"
-            android:label="@string/meetune_name"
-            android:exported="true"
-            android:foregroundServiceType="mediaPlayback">
-            <intent-filter>
-                <action android:name="androidx.media3.session.MediaLibraryService" />
-                <action android:name="android.media.browse.MediaBrowserService" />
-            </intent-filter>
-            <meta-data android:name="androidx.car.app.launchable" android:value="true" />
-        </service>
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
+        
         <!-- Cover art for the car: serves only YouTube image hosts (CarArtProvider). -->
         <provider
             android:name="com.newtube.mobile.car.CarArtProvider"

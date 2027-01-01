@@ -168,7 +168,7 @@ public final class SettingsTransferActivity extends LocalizedPickerActivity {
     }
 
     private static String fileName(int scope) {
-        String what = scope == SCOPE_MEETUNE ? "MeeTune" : scope == SCOPE_BOTH ? "MeeTube_MeeTune" : "MeeTube";
+        String what = scope == SCOPE_MEETUNE ? "StellarTune (music)" : "StellarTune";
         return what + "_settings_" + new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date()) + ".json";
     }
 

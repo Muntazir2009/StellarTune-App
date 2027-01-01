@@ -76,7 +76,6 @@ public final class MeeTunePlayerSkin {
 
         void minimize();
 
-        void cast();
 
         /** The song's comments are there to open (its comments key came in). */
         boolean hasComments();
@@ -493,7 +492,6 @@ public final class MeeTunePlayerSkin {
         }
         bounce(mLike, this::like);
         bounce(mRoot.findViewById(R.id.meetune_player_more), mControls::more);
-        com.newtube.mobile.ui.party.PartyOutline.apply((View) mRoot.findViewById(R.id.meetune_player_more).getParent(), 0);
         mArtist.setOnClickListener(v -> mControls.openArtist());
         mRoot.findViewById(R.id.meetune_player_head_artist).setOnClickListener(v -> mControls.openArtist());
         bounce(mLyricsButton, () -> setMode(mMode == NORMAL ? LYRICS : NORMAL));
@@ -529,7 +527,8 @@ public final class MeeTunePlayerSkin {
             if (mLyricsGlide != null) mLyricsGlide.cancel();
             return false;
         });
-        bounce(mRoot.findViewById(R.id.meetune_player_cast), mControls::cast);
+        android.view.View castButton = mRoot.findViewById(R.id.meetune_player_cast); // STELLARTUNE: no cast
+        if (castButton != null) castButton.setVisibility(android.view.View.GONE);
         bounce(mRoot.findViewById(R.id.meetune_player_comments), mControls::comments);
         bounce(mRoot.findViewById(R.id.meetune_player_queue), () -> setMode(mMode == QUEUE ? NORMAL : QUEUE));
         android.widget.ImageView mode = mRoot.findViewById(R.id.meetune_player_mode);

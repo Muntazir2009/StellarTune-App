@@ -291,7 +291,6 @@ public final class MeeTune {
     /** MeeTube to MeeTune: MeeTube blurs and dims away, MeeTune comes in out of the blur. */
     public static void open(Activity from) {
         if (off(from)) return;
-        closeHomeHint(from); // switched once: the "tap the icon" hint has done its job
         prefetch(from); // Home loads while MeeTube blurs away
         pausePlaying(false); // a MeeTube video doesn't play on into MeeTune
         blurAway(from, () -> {
@@ -300,20 +299,10 @@ public final class MeeTune {
         });
     }
 
-    /** MeeTune back to MeeTube, the same way round: MeeTune blurs away, MeeTube comes back into focus. */
+    /** STELLARTUNE: no MeeTube to return to; the way out of the music home is the launcher. */
     static void leave(Activity meetune) {
-        // a playing song plays on into MeeTube, in its pill there (MeeTubeSongPill, from MiniPlayerBridge.claim)
         com.newtube.mobile.ui.common.LastSession.markColdStartHandled();
-        com.newtube.mobile.ui.common.LastSession.saveMode(meetune, false);
-        closeMeeTubeHint(meetune); // switched back once: its hint has done its job
-        blurAway(meetune, () -> {
-            // Like issue #171's way back to Browse: the player MeeTune expanded sits between Browse and
-            // MeeTune, and a bare finish() put the song's full player on screen over MeeTube.
-            meetune.startActivity(new Intent(meetune, com.newtube.mobile.ui.browse.MobileBrowseActivity.class)
-                    .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP));
-            meetune.finish();
-            meetune.overridePendingTransition(0, R.anim.mobile_fade_out);
-        });
+        meetune.moveTaskToBack(false);
     }
 
     /** Pauses the minimized player when it plays the other side's: a MeeTune song ({@code music}) or a MeeTube video. Its card stays, to resume. */
@@ -720,33 +709,6 @@ public final class MeeTune {
         SONGS.add(item.videoId);
         video.pendingPosMs = positionMs;
         return video;
-    }
-
-    /** MEETUBE(party): the song a party's host plays, for the caller to open. */
-    public static Video partySong(Context context, String videoId, String title, String artist, long positionMs) {
-        return prepare(context, partyItem(videoId, title, artist), positionMs);
-    }
-
-    /** MEETUBE(party): a song friends chose, for the host's queue. */
-    public static Video partyNext(Context context, String videoId, String title, String artist) {
-        MusicApi.Item song = partyItem(videoId, title, artist);
-        ITEMS.put(videoId, song);
-        QUEUED.add(videoId); // it plays as a song
-        Video video = video(song);
-        offline(context, video);
-        return video;
-    }
-
-    private static MusicApi.Item partyItem(String videoId, String title, String artist) {
-        MusicApi.Item song = ITEMS.get(videoId); // this phone may know it better
-        if (song == null) {
-            song = new MusicApi.Item();
-            song.kind = MusicApi.SONG;
-            song.videoId = videoId;
-            song.title = title;
-            song.subtitle = song.artist = artist;
-        }
-        return song;
     }
 
     // ------------------------------------------------------------------ MEETUNE(video song)
@@ -1720,14 +1682,6 @@ public final class MeeTune {
         return true;
     }
 
-    /**
-     * Home's "tap the icon to switch to MeeTune" hint, and MeeTune Home's twin back to MeeTube: each
-     * shows until its X closes it or the user first switches that way ({@link #open} / {@link #leave}).
-     */
-    public static boolean homeHint(Context context) {
-        return !off(context) && !prefs(context).getBoolean("home_hint_closed", false);
-    }
-
     /** MEETUBE(meetune off): Settings > Advanced - MeeTube shows no way into MeeTune at all. */
     public static boolean off(Context context) {
         return com.newtube.mobile.Profiles.hidesMeeTune() || prefs(context).getBoolean("off", false); // MEETUBE(profiles)
@@ -1736,97 +1690,6 @@ public final class MeeTune {
     public static void setOff(Context context, boolean off) {
         prefs(context).edit().putBoolean("off", off).apply();
         com.newtube.mobile.ui.common.AppShortcuts.publish(context); // the app icon's menu loses or gets it back
-    }
-
-    public static void closeHomeHint(Context context) {
-        prefs(context).edit().putBoolean("home_hint_closed", true).apply();
-    }
-
-    static boolean meeTubeHint(Context context) {
-        return !prefs(context).getBoolean("meetube_hint_closed", false);
-    }
-
-    static void closeMeeTubeHint(Context context) {
-        prefs(context).edit().putBoolean("meetube_hint_closed", true).apply();
-    }
-
-    /**
-     * Pops a switch hint in under its brand pill and keeps it riding there (the pill moves with its
-     * bar). A tap on the hint switches ({@code onTap}); its X closes it for good ({@code onClose}).
-     */
-    public static void showSwitchHint(Activity activity, android.view.View hint, android.view.View brand,
-                                      android.view.View blurSource, int closeId, Runnable onTap, Runnable onClose) {
-        if (hint.getVisibility() == android.view.View.VISIBLE) return;
-        hint.setOnClickListener(v -> {
-            hint.setVisibility(android.view.View.GONE);
-            onTap.run();
-        });
-        hint.findViewById(closeId).setOnClickListener(v -> {
-            com.newtube.mobile.ui.common.Haptics.click(v);
-            onClose.run();
-            hint.animate().alpha(0f).scaleX(0.9f).scaleY(0.9f).setDuration(150)
-                    .setInterpolator(com.newtube.mobile.ui.common.Motion.STANDARD)
-                    .withEndAction(() -> hint.setVisibility(android.view.View.GONE)).start();
-        });
-        com.newtube.mobile.ui.common.Glass.blur(hint, blurSource);
-        float gap = 8 * activity.getResources().getDisplayMetrics().density;
-        boolean rtl = hint.getLayoutDirection() == android.view.View.LAYOUT_DIRECTION_RTL;
-        int[] at = new int[2];
-        int[] home = new int[2];
-        hint.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
-            @Override
-            public boolean onPreDraw() {
-                if (hint.getVisibility() != android.view.View.VISIBLE) {
-                    hint.getViewTreeObserver().removeOnPreDrawListener(this);
-                    return true;
-                }
-                brand.getLocationInWindow(at);
-                ((android.view.View) hint.getParent()).getLocationInWindow(home);
-                float x = at[0] - home[0] - hint.getLeft()
-                        + (rtl ? brand.getWidth() * brand.getScaleX() - hint.getWidth() : 0); // under its start
-                float y = at[1] - home[1] + brand.getHeight() * brand.getScaleY() + gap - hint.getTop();
-                if (hint.getTranslationX() != x || hint.getTranslationY() != y) {
-                    hint.setTranslationX(x);
-                    hint.setTranslationY(y);
-                }
-                return true;
-            }
-        });
-        hint.setPivotX(rtl ? hint.getWidth() : 0);
-        hint.setPivotY(0);
-        hint.setAlpha(0f);
-        hint.setScaleX(0.8f);
-        hint.setScaleY(0.8f);
-        hint.setVisibility(android.view.View.VISIBLE);
-        hint.animate().alpha(1f).scaleX(1f).scaleY(1f).setStartDelay(400).setDuration(260)
-                .setInterpolator(new android.view.animation.OvershootInterpolator(1.5f)).start();
-    }
-
-    /**
-     * The glowing "MeeTune →" / "MeeTube →" link at the foot of either side's settings: centred bold
-     * text with a soft halo.
-     */
-    public static android.widget.TextView switchLink(Context context, CharSequence text,
-                                                     View.OnClickListener onClick) {
-        android.widget.TextView link = new android.widget.TextView(context);
-        float dp = context.getResources().getDisplayMetrics().density;
-        // White on the dark theme (black on the light one, where white would vanish), glowing its own colour.
-        int color = androidx.core.content.ContextCompat.getColor(context, R.color.mobile_color_on_surface);
-        link.setText(text);
-        link.setTextSize(14);
-        link.setTypeface(com.newtube.mobile.ui.common.AppFont.bold(link.getContext()));
-        link.setLetterSpacing(0.04f);
-        link.setTextColor(color);
-        link.setShadowLayer(8 * dp, 0, 0, (color & 0x00FFFFFF) | 0xCC000000);
-        link.setGravity(android.view.Gravity.CENTER);
-        int pad = Math.round(14 * dp);
-        link.setPadding(pad, pad, pad, pad);
-        link.setOnClickListener(v -> {
-            com.newtube.mobile.ui.common.Haptics.click(v);
-            Motion.nudge(v);
-            onClick.onClick(v);
-        });
-        return link;
     }
 
     /** "MeeTune" beside the heart on Home's brand pill; off, the heart alone. */

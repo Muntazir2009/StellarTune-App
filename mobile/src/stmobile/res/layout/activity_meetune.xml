@@ -422,7 +422,7 @@
                 android:layout_width="22dp"
                 android:layout_height="22dp"
                 android:contentDescription="@null"
-                android:src="@drawable/ic_meetube_mark_default" />
+                android:src="@drawable/ic_stellar_mark" />
 
             <TextView
                 android:layout_width="wrap_content"

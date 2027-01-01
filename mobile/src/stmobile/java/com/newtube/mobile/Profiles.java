@@ -271,7 +271,6 @@ public final class Profiles {
         List<Profile> list = added(context);
         list.removeIf(p -> p.id.equals(profile.id));
         prefs(context).edit().putString(LIST, write(list)).apply();
-        ProfilePin.clear(context, profile.id);
         ProfileData.wipe(context, scope(profile));
     }
 
@@ -283,32 +282,14 @@ public final class Profiles {
         prefs(context).edit().putBoolean(ASK_AT_START, ask).apply();
     }
 
-    /** Runs {@code then}, in Kids only after its PIN (when one is set): Settings, accounts, managing profiles. */
+    /** STELLARTUNE(trim): profile PINs went with the profile picker; guards run straight through. */
     public static void guard(@NonNull Activity activity, @NonNull Runnable then) {
-        if (isKids() && ProfilePin.isSet(activity, active(activity).id)) {
-            ProfilePin.ask(activity, active(activity).id, () -> {
-                sKidsPinAt = SystemClock.elapsedRealtime();
-                then.run();
-            }, null);
-        } else {
-            then.run();
-        }
+        then.run();
     }
 
-    /**
-     * {@link #guard} for the sign-in screens themselves: many buttons lead there, and one leads to the other. Backing
-     * out closes the screen; a PIN typed on the way there isn't asked for again.
-     */
+    /** STELLARTUNE(trim): see {@link #guard}. */
     public static void guardScreen(@NonNull Activity screen, @NonNull Runnable then) {
-        if (isKids() && ProfilePin.isSet(screen, active(screen).id)
-                && (sKidsPinAt == 0 || SystemClock.elapsedRealtime() - sKidsPinAt > KIDS_PIN_MS)) {
-            ProfilePin.ask(screen, active(screen).id, () -> {
-                sKidsPinAt = SystemClock.elapsedRealtime();
-                then.run();
-            }, screen::finish);
-        } else {
-            then.run();
-        }
+        then.run();
     }
 
     /**
@@ -316,7 +297,7 @@ public final class Profiles {
      * asked for on the way out.
      */
     public static boolean isLocked(@NonNull Context context, @NonNull Profile profile) {
-        return profile.type != KIDS && ProfilePin.isSet(context, profile.id);
+        return false; // STELLARTUNE(trim): profile PINs went with the picker
     }
 
     /** The profile in use is locked and its PIN wasn't typed yet: ProfileLock covers the app until it is. */

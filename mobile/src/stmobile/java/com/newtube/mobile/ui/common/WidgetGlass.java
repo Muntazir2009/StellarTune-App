@@ -25,8 +25,6 @@ public final class WidgetGlass {
         prefs(context).edit().putInt(PREF, percent).apply();
         Context app = context.getApplicationContext();
         AppWidgetManager manager = AppWidgetManager.getInstance(app);
-        int[] ids = manager.getAppWidgetIds(new ComponentName(app, QuickActionsWidget.class));
-        if (ids.length > 0) new QuickActionsWidget().onUpdate(app, manager, ids);
         com.newtube.mobile.ui.playback.NowPlayingWidget.refresh(app);
     }
 

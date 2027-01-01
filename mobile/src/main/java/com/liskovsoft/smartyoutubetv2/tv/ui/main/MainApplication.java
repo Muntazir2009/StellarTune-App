@@ -19,15 +19,11 @@ import com.liskovsoft.smartyoutubetv2.common.app.views.SplashView;
 import com.liskovsoft.smartyoutubetv2.common.app.views.ViewManager;
 import com.liskovsoft.smartyoutubetv2.common.app.views.WebBrowserView;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
-import com.liskovsoft.smartyoutubetv2.common.prefs.NetworkData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
 
-import org.conscrypt.Conscrypt;
 
 import java.lang.Thread.UncaughtExceptionHandler;
-import java.security.Provider;
-import java.security.Security;
 
 public class MainApplication extends Application { // multidex is native at minSdk 24 (legacy MultiDexApplication dropped with the AGP 8 round)
     static {
@@ -57,38 +53,11 @@ public class MainApplication extends Application { // multidex is native at minS
     public void onCreate() {
         super.onCreate();
 
-        // ByeByeDPI fix
-        // https://android-review.googlesource.com/c/platform/external/conscrypt/+/89408/
-        // NOTE: Android 10+ (API 29+) uses system Conscrypt TLS; custom Security providers are unnecessary
-        // NOTE: May cause 'Unexpected playback error null'
-        //if (Build.VERSION.SDK_INT < 29 && Conscrypt.isAvailable()) {
-        //    Security.insertProviderAt(Conscrypt.newProvider(), 1);
-        //}
-
-        // Important: Initialize the native Conscrypt provider BEFORE reading any configs/SharedPreferences.
-        // Otherwise, early disk I/O shifts the ClassLoader on some Android TV devices, causing silent JNI linking errors.
-        Provider conscryptProvider = null;
-        try {
-            conscryptProvider = Conscrypt.newProvider();
-        } catch (Throwable e) {
-            // UnsatisfiedLinkError
-        }
-
-        if (conscryptProvider != null && NetworkData.instance(this).isConscryptEnabled()) {
-            try {
-                Security.insertProviderAt(conscryptProvider, 1);
-            } catch (Throwable e) {
-                // UnsatisfiedLinkError
-            }
-        }
+        // STELLARTUNE(trim): the Conscrypt/ByeByeDPI security provider is gone with the
+        // video-era network workaround (censored-network TLS fix); the system provider stays.
 
         setupGlobalExceptionHandler();
         setupViewManager();
-    }
-
-    /** Mobile overrides this to expand an existing system-PiP player on launcher relaunch. */
-    public boolean restorePictureInPictureFromLauncher(Activity launcher) {
-        return false;
     }
 
     private void setupViewManager() {

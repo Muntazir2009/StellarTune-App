@@ -26,10 +26,9 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
 import com.liskovsoft.youtubeapi.service.YouTubeMediaItemService;
 import com.liskovsoft.smartyoutubetv2.tv.R;
-import com.newtube.mobile.ui.browse.MobileBrowseActivity;
+import com.newtube.mobile.ui.meetune.MeeTuneActivity;
 import com.newtube.mobile.ui.common.MetaSeparator;
 import com.newtube.mobile.ui.common.MobileSnackbar;
-import com.newtube.mobile.ui.playback.SeekFilmstrip;
 
 import java.util.List;
 
@@ -313,53 +312,30 @@ public final class DownloadPicker {
         EditText start = content.findViewById(R.id.download_part_start);
         EditText end = content.findViewById(R.id.download_part_end);
         RangeSlider slider = content.findViewById(R.id.download_part_slider);
-        SeekFilmstrip startFrame = content.findViewById(R.id.download_part_start_frame);
-        SeekFilmstrip endFrame = content.findViewById(R.id.download_part_end_frame);
-
         long lengthSec = lengthMs / 1000;
-        boolean previews = lengthSec > 1;
-        long startSec = previews ? Math.min(currentPositionMs(context, video) / 1000, lengthSec - 1) : 0;
+        // STELLARTUNE(trim): the storyboard frame previews went with video; the slider and the
+        // time fields still pick the part.
+        long startSec = Math.min(currentPositionMs(context, video) / 1000, Math.max(0, lengthSec - 1));
         boolean[] syncing = {false};
-        Runnable showFrames = () -> {
-            long from = DownloadOptions.parseTime(start.getText());
-            long to = DownloadOptions.parseTime(end.getText());
-            if (from >= 0) {
-                startFrame.update(from);
+        content.findViewById(R.id.download_part_start_card).setVisibility(View.GONE);
+        content.findViewById(R.id.download_part_end_card).setVisibility(View.GONE);
+        slider.setValueTo(lengthSec);
+        slider.setValues((float) startSec, (float) lengthSec);
+        slider.addOnChangeListener((s, value, fromUser) -> {
+            if (!fromUser) {
+                return;
             }
-            if (to > 0) {
-                endFrame.update(Math.max(0, to - 1000)); // the last frame kept, not the one after
-            }
-        };
-
-        if (previews) {
-            for (SeekFilmstrip frame : new SeekFilmstrip[] {startFrame, endFrame}) {
-                frame.setDimmed(false);
-                frame.prepare(video.videoId);
-            }
-            slider.setValueTo(lengthSec);
-            slider.setValues((float) startSec, (float) lengthSec);
-            slider.addOnChangeListener((s, value, fromUser) -> {
-                if (!fromUser) {
-                    return;
-                }
-                List<Float> values = s.getValues();
-                syncing[0] = true;
-                start.setText(DownloadOptions.formatDuration(values.get(0).longValue() * 1000));
-                end.setText(DownloadOptions.formatDuration(values.get(1).longValue() * 1000));
-                syncing[0] = false;
-                endLayout.setError(null);
-                showFrames.run();
-            });
-        } else {
-            content.findViewById(R.id.download_part_start_card).setVisibility(View.GONE);
-            content.findViewById(R.id.download_part_end_card).setVisibility(View.GONE);
-            slider.setVisibility(View.GONE);
-        }
+            List<Float> values = s.getValues();
+            syncing[0] = true;
+            start.setText(DownloadOptions.formatDuration(values.get(0).longValue() * 1000));
+            end.setText(DownloadOptions.formatDuration(values.get(1).longValue() * 1000));
+            syncing[0] = false;
+            endLayout.setError(null);
+        });
         start.setText(DownloadOptions.formatDuration(startSec * 1000));
         if (lengthMs > 0) {
             end.setText(DownloadOptions.formatDuration(lengthMs));
         }
-        showFrames.run();
 
         // Typed times move the slider and the frames once they read as a time.
         TextWatcher typed = new TextWatcher() {
@@ -372,11 +348,10 @@ public final class DownloadPicker {
                 endLayout.setError(null);
                 long from = DownloadOptions.parseTime(start.getText());
                 long to = DownloadOptions.parseTime(end.getText());
-                if (previews && from >= 0 && to > from && to <= lengthMs) {
+                if (from >= 0 && to > from && to <= lengthMs) {
                     slider.setValues((float) (from / 1000), (float) (to / 1000));
                 }
-                showFrames.run();
-            }
+                    }
         };
         start.addTextChangedListener(typed);
         end.addTextChangedListener(typed);
@@ -512,8 +487,8 @@ public final class DownloadPicker {
 
     /** The Downloads tab, as the download notification opens it. */
     private static void openDownloads(Context context) {
-        context.startActivity(new Intent(context, MobileBrowseActivity.class)
-                .setAction(MobileBrowseActivity.ACTION_OPEN_DOWNLOADS)
+        context.startActivity(new Intent(context, MeeTuneActivity.class)
+                .setAction(MeeTuneActivity.ACTION_OPEN_DOWNLOADS)
                 .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP
                         | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
     }

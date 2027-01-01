@@ -22,7 +22,6 @@ import androidx.core.content.ContextCompat;
 
 import com.google.android.material.color.MaterialColors;
 import com.liskovsoft.smartyoutubetv2.tv.R;
-import com.newtube.mobile.ui.browse.HomePreview;
 import com.newtube.mobile.ui.common.AppFont;
 import com.newtube.mobile.ui.common.BatterySaver;
 import com.newtube.mobile.ui.common.Glass;
@@ -320,20 +319,6 @@ final class BatteryPage {
             tips.add(new Tip(R.drawable.ic_player_speed, context.getString(R.string.mobile_settings_high_refresh),
                     context.getString(R.string.mobile_battery_suggest_refresh, HighRefresh.topRate(context)), true,
                     () -> HighRefresh.isEnabled(context), on -> HighRefresh.setEnabled(context, on)));
-        }
-        int homeAutoplay = HomePreview.mode(context);
-        if (homeAutoplay != HomePreview.OFF) {
-            tips.add(new Tip(R.drawable.ic_nav_home_outline, context.getString(R.string.mobile_settings_home_autoplay),
-                    context.getString(R.string.mobile_battery_suggest_autoplay), true,
-                    () -> HomePreview.mode(context) != HomePreview.OFF,
-                    on -> HomePreview.setMode(context, on ? homeAutoplay : HomePreview.OFF)));
-        }
-        int feedAutoplay = HomePreview.feedMode(context);
-        if (feedAutoplay != HomePreview.OFF) {
-            tips.add(new Tip(R.drawable.ic_settings_feeds, context.getString(R.string.mobile_settings_feed_autoplay),
-                    context.getString(R.string.mobile_battery_suggest_autoplay), true,
-                    () -> HomePreview.feedMode(context) != HomePreview.OFF,
-                    on -> HomePreview.setFeedMode(context, on ? feedAutoplay : HomePreview.OFF)));
         }
         boolean ambient = AmbientGlow.isOn(context);
         boolean ambientShorts = AmbientGlow.isOnShorts(context);

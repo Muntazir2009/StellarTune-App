@@ -245,57 +245,6 @@ public class SplashPresenter extends BasePresenter<SplashView> {
         });
 
         mIntentChain.add(intent -> {
-            String searchText = IntentExtractor.extractSearchText(intent);
-
-            if (searchText != null || IntentExtractor.isStartVoiceCommand(intent)) {
-                SearchPresenter searchPresenter = SearchPresenter.instance(getContext());
-                if (IntentExtractor.isInstantPlayCommand(intent)) {
-                    searchPresenter.startPlay(searchText);
-                } else {
-                    searchPresenter.startSearch(searchText);
-                }
-                return true;
-            }
-
-            return false;
-        });
-
-        mIntentChain.add(intent -> {
-            String channelId = null;
-
-            try {
-                channelId = IntentExtractor.extractChannelId(intent);
-            } catch (IllegalArgumentException e) {
-                MessageHelpers.showLongMessage(getContext(), e.getMessage());
-            }
-
-            if (channelId != null) {
-                ChannelPresenter channelPresenter = ChannelPresenter.instance(getContext());
-                // NEWTUBE: a link has only an id; drop the card a previous channel was opened
-                // from, or the page takes that channel's name (the view names it once loaded).
-                channelPresenter.setChannel(null);
-                channelPresenter.openChannel(channelId);
-                return true;
-            }
-
-            return false;
-        });
-
-        mIntentChain.add(intent -> {
-            String playlistId = IntentExtractor.extractPlaylistId(intent);
-
-            if (playlistId != null) {
-                Video video = new Video();
-                video.playlistId = playlistId;
-                ChannelUploadsPresenter.instance(getContext()).openChannel(video);
-                return true;
-            }
-
-            return false;
-        });
-
-        // Should come after playlist
-        mIntentChain.add(intent -> {
             String videoId = IntentExtractor.extractVideoId(intent);
 
             if (videoId != null) {
@@ -303,49 +252,9 @@ public class SplashPresenter extends BasePresenter<SplashView> {
                 PlaybackPresenter playbackPresenter = PlaybackPresenter.instance(getContext());
                 boolean finishOnEnded = IntentExtractor.hasFinishOnEndedFlag(intent);
                 boolean incognito = IntentExtractor.isIncognitoIntent(intent);
-                // MEETUBE(shorts): a /shorts/ link opens the Shorts player, the Shorts feed after it
-                // (ShortsOverlay), unless Settings > Advanced turned Shorts off (the phone's ShortsFilter.off).
-                if (IntentExtractor.isShortsUrl(intent) && !com.liskovsoft.smartyoutubetv2.common.misc.ProfileLimits.sNoShorts && !getContext()
-                        .getSharedPreferences("meetube_shorts", Context.MODE_PRIVATE).getBoolean("off", false)) {
-                    Video video = Video.from(videoId);
-                    video.isShorts = true;
-                    video.markShorts();
-                    video.pendingPosMs = timeMs;
-                    video.incognito = incognito;
-                    Playlist.instance().clear(); // the Short starts its own queue, as a tapped one does
-                    playbackPresenter.openVideo(video);
-                } else {
-                    playbackPresenter.openVideo(videoId, finishOnEnded, timeMs, incognito);
-                }
+                playbackPresenter.openVideo(videoId, finishOnEnded, timeMs, incognito);
 
                 enablePlayerOnlyModeIfNeeded(intent);
-
-                return true;
-            }
-
-            return false;
-        });
-
-        // NOTE: doesn't work very well. E.g. there's problems with focus or conflicts with 'boot to' section option.
-        mIntentChain.add(intent -> {
-            if (!GeneralData.instance(getContext()).isSelectChannelSectionEnabled()) {
-                return false;
-            }
-
-            int sectionId = -1;
-
-            // ATV channel icon clicked
-            if (IntentExtractor.isSubscriptionsUrl(intent)) {
-                sectionId = MediaGroup.TYPE_SUBSCRIPTIONS;
-            } else if (IntentExtractor.isHistoryUrl(intent)) {
-                sectionId = MediaGroup.TYPE_HISTORY;
-            } else if (IntentExtractor.isRecommendedUrl(intent)) {
-                sectionId = MediaGroup.TYPE_HOME;
-            }
-
-            if (sectionId != -1) {
-                getViewManager().startDefaultView(); // Nvidia Shield fix
-                BrowsePresenter.instance(getContext()).selectSection(sectionId);
 
                 return true;
             }
@@ -356,11 +265,6 @@ public class SplashPresenter extends BasePresenter<SplashView> {
         // Should come last
         mIntentChain.add(intent -> {
             ViewManager viewManager = getViewManager();
-            // NEWTUBE(boot-prefetch): Home is about to open - start its first /browse now instead
-            // of after the Browse Activity has been created (see BrowsePresenter.prefetchBootSection).
-            if (BrowsePresenter.isBootPrefetchEnabled()) {
-                BrowsePresenter.instance(getContext()).prefetchBootSection();
-            }
             viewManager.startDefaultView();
 
             // For debug purpose when using ATV bridge.

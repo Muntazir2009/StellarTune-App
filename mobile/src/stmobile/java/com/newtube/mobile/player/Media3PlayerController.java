@@ -27,7 +27,6 @@ import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.TrackSelectorMan
 import com.liskovsoft.smartyoutubetv2.common.misc.NetPath;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
 import com.newtube.mobile.ui.common.UsageStats;
-import com.newtube.mobile.discord.DiscordPresence;
 import com.newtube.mobile.ui.meetune.MeeTune;
 
 import android.os.Handler;
@@ -49,7 +48,7 @@ import java.util.function.Supplier;
  *
  * <p>SABR is not implemented on this engine (the vendored SABR MediaSource is exoplayer2-bound).
  * The shared {@code VideoLoaderController} prefers DASH whenever DASH formats exist, so
- * {@link #openSabr} only fires for SABR-only responses - it falls back to the LQ URL list when
+ * STELLARTUNE(trim): SABR is gone; the LQ url list serves those responses
  * present, else surfaces a source error into the normal reload path.</p>
  */
 public class Media3PlayerController implements Player.Listener {
@@ -115,12 +114,10 @@ public class Media3PlayerController implements Player.Listener {
     @Nullable private String mPauseBy;
     private boolean mSabrSourceActive;
     /** Whether the active SABR source is the automatic fallback rather than the opt-in preference. */
-    private boolean mSabrWasFallback;
     /**
      * MEETUBE(issue #109): the video whose preferred SABR source failed; its reloads play DASH.
      * One slot: only another SABR failure overwrites it, and that video is then the one to spare.
      */
-    @Nullable private String mSabrDeclinedVideoId;
     private Runnable mOnVideoLoaded;
     /** NEWTUBE(readiness): the answer the last generated-DASH open played (see getMediaReadinessHoldMs). */
     @Nullable
@@ -359,47 +356,9 @@ public class Media3PlayerController implements Player.Listener {
     // Open
     // ---------------------------------------------------------------------------------
 
-    public void openSabr(MediaItemFormatInfo formatInfo) {
-        mReadinessAnswer = null; // not a gated route
-        if (SabrSourcePreference.isEnabled(mContext) && SabrFormatAdapter.eligible(formatInfo)) {
-            // A preferred SABR source displaced a working DASH route, so its failure is the
-            // user's experiment failing and stays terminal. A fallback SABR source is the only
-            // thing standing between a link-less response and "unplayable": if it fails, the
-            // normal client/reload recovery must still get its turn.
-            mSabrWasFallback = !SabrSourcePreference.isPreferred(mContext);
-            mOpenGeneration.next(); // Also invalidate old queued source builds when this build fails.
-            try {
-                if (!java.util.Objects.equals(getVideoId(), formatInfo.getVideoId())) {
-                    throw new IllegalArgumentException("Mismatched SABR video");
-                }
-                openMediaSource(mMediaSourceFactory.fromSabrFormatInfo(formatInfo), "sabr-vod");
-            } catch (RuntimeException failure) {
-                NetPath.log("sabr source-build stopped reason=" + failure.getClass().getSimpleName());
-                if (!mSabrWasFallback && formatInfo.containsDashFormats()) {
-                    mSabrDeclinedVideoId = formatInfo.getVideoId(); // the preference never costs the video
-                    openDash(formatInfo);
-                    return;
-                }
-                if (mPlayer != null) mPlayer.stop();
-                mEventListener.onEngineError(ExoPlaybackException.TYPE_SOURCE, -1, sabrTerminalError());
-            }
-            return;
-        }
-        Log.e(TAG, "openSabr: SABR-only response on the media3 engine; trying the LQ url list");
 
-        if (formatInfo.containsUrlFormats()) {
-            mReadinessAnswer = formatInfo;
-            openMediaSource(mMediaSourceFactory.fromUrlList(formatInfo.createUrlList(),
-                    ReadinessGate.forAnswer(formatInfo)), "sabr-fallback");
-        } else {
-            // Feed the regular error path (ErrorFixer -> reload) instead of hanging silently.
-            mEventListener.onEngineError(
-                    ExoPlaybackException.TYPE_SOURCE, -1,
-                    new IllegalStateException("SABR-only stream isn't supported by the media3 engine yet"));
-        }
-    }
 
-    public boolean allowsAutomaticSourceRecovery() { return !mSabrSourceActive || mSabrWasFallback; }
+    public boolean allowsAutomaticSourceRecovery() { return true; } // STELLARTUNE: SABR fallback logic went with the module
 
     /**
      * NEWTUBE(readiness): how much longer the open answer's media may legitimately be held back
@@ -420,13 +379,6 @@ public class Media3PlayerController implements Player.Listener {
     }
 
     public void openDash(MediaItemFormatInfo formatInfo) {
-        // Only the opt-in experiment displaces working DASH links. The default-on fallback never
-        // reaches this route: it exists for responses that have no links to displace.
-        if (SabrSourcePreference.isPreferred(mContext) && SabrFormatAdapter.eligible(formatInfo)
-                && !java.util.Objects.equals(formatInfo.getVideoId(), mSabrDeclinedVideoId)) {
-            openSabr(formatInfo);
-            return;
-        }
         mReadinessAnswer = mMediaSourceFactory.playbackFormats(formatInfo);
         final MediaItemFormatInfo playbackInfo = mReadinessAnswer;
         // NEWTUBE(prepare-stash): a pre-built source for this exact video skips the XML gen+parse
@@ -1426,7 +1378,6 @@ public class Media3PlayerController implements Player.Listener {
             mPlayer = null;
             if (sCurrent == this) sCurrent = null;
         }
-        DiscordPresence.update(mContext, this); // MEETUBE(discord): released, the card goes
         mHoldBase = null;
         mTempoTrim = 1f;
     }
@@ -2000,7 +1951,6 @@ public class Media3PlayerController implements Player.Listener {
 
             mEventListener.onVideoLoaded(getVideo());
             UsageStats.videoOpened(MeeTune.isMusic(getVideo())); // MEETUBE(stats)
-            DiscordPresence.update(mContext, this); // MEETUBE(discord): next song or video
 
             if (mOnVideoLoaded != null) {
                 mOnVideoLoaded.run();
@@ -2039,12 +1989,10 @@ public class Media3PlayerController implements Player.Listener {
             ramp(true, mFadeInMs, null);
         }
         UsageStats.playing(isPlaying, MeeTune.isMusic(getVideo())); // MEETUBE(stats): watch or listen time
-        DiscordPresence.update(mContext, this); // MEETUBE(discord): play shows the card, pause takes it down
     }
 
     @Override
     public void onPlaybackParametersChanged(androidx.media3.common.PlaybackParameters parameters) {
-        DiscordPresence.update(mContext, this); // MEETUBE(discord): speed is divided out of the card's times
     }
 
     @Override
@@ -2163,14 +2111,12 @@ public class Media3PlayerController implements Player.Listener {
                     + newPosition.positionMs);
         }
         if (reason == Player.DISCONTINUITY_REASON_SILENCE_SKIP) {
-            DiscordPresence.update(mContext, this); // MEETUNE(skip silence): its bar runs on the clock
         }
         if (reason == Player.DISCONTINUITY_REASON_SEEK || reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT) {
             if (mNextPreloader != null) {
                 mNextPreloader.onSeek();
             }
             mEventListener.onSeekEnd();
-            DiscordPresence.update(mContext, this); // MEETUBE(discord): new times for the card's bar
             // SmartTube 6331ce5: seek completion resets the buffering watchdog. Media3 may
             // already have emitted BUFFERING, with no further state transition until data arrives.
             // Re-arm only an actively playing seek; paused or already-ready seeks must stay idle.
@@ -2248,25 +2194,6 @@ public class Media3PlayerController implements Player.Listener {
                 || com.liskovsoft.smartyoutubetv2.tv.BuildConfig.BENCHMARK) {
             DebugMediaShaper.disarmOneShotPoisonForRecovery();
         }
-        if (mSabrSourceActive) {
-            if (!mSabrWasFallback) {
-                // MEETUBE(issue #109): the opt-in preference failing used to stop the video ("SABR
-                // playback stopped"). Now the reload below plays this video over DASH (openDash
-                // skips SABR for it), from where it was.
-                mSabrDeclinedVideoId = getVideoId();
-            }
-            noteRecoveryResume(); // its recovery may land on DASH
-            int type = error instanceof ExoPlaybackException
-                    ? ((ExoPlaybackException) error).type : ExoPlaybackException.TYPE_UNEXPECTED;
-            // Hand the real cause to the shared fixer and let it reload: a fallback source's
-            // answer carried no URL formats, so that reload remints onto another client - the same
-            // recovery a plain source error gets. Its own attempt caps bound the loop.
-            NetPath.log(NetPath.context() + " sabr " + (mSabrWasFallback ? "fallback" : "preferred")
-                    + " failed; deferring to recovery");
-            mEventListener.onEngineError(type, -1, error.getCause() != null ? error.getCause() : error);
-            return;
-        }
-
         // NEWTUBE(live): playhead fell out of the live DVR window (device slept, long pause).
         // media3's canonical recovery: jump to the default (live-edge) position and re-prepare the
         // same source - near-instant vs the generic full video reload below. Rate-limited so a

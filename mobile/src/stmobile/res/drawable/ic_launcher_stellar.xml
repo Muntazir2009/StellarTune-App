@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- STELLARTUNE(brand): the launcher foreground - a four-point star with a small companion,
+     drawn inside the 72dp safe zone of the 108dp adaptive canvas. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+        android:width="108dp"
+        android:height="108dp"
+        android:viewportWidth="108"
+        android:viewportHeight="108">
+    <!-- main star, centered at (52,56), reaching to the safe-zone edges -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M52,18 C56.4,43 61,47.6 86,52 C61,56.4 56.4,61 52,86 C47.6,61 43,56.4 18,52 C43,47.6 47.6,43 52,18 Z"/>
+    <!-- companion star, upper right -->
+    <path
+        android:fillColor="#FFD166"
+        android:pathData="M76,22 C78,31 81,34 90,36 C81,38 78,41 76,50 C74,41 71,38 62,36 C71,34 74,31 76,22 Z"/>
+</vector>

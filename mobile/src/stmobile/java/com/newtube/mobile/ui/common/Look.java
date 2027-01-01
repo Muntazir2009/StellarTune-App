@@ -60,8 +60,8 @@ public final class Look {
     public static final int PATTERN = 4;
 
     /** The app as it comes: no table, the user's own accent. */
-    private static final Look DARK = new Look("dark", "MeeTube", 0x000000, 0x1C1C21, 0xF5F5F7, 0xFF453A, NONE);
-    private static final Look LIGHT = new Look("light", "MeeTube", 0xFFFFFF, 0xF2F2F2, 0x0F0F0F, 0xFF453A, NONE);
+    private static final Look DARK = new Look("dark", "StellarTune", 0x000000, 0x1C1C21, 0xF5F5F7, 0xFF453A, NONE);
+    private static final Look LIGHT = new Look("light", "StellarTune", 0xFFFFFF, 0xF2F2F2, 0x0F0F0F, 0xFF453A, NONE);
 
     /** The one being made; it gets a name when it is saved. */
     private static final String CUSTOM = "custom";

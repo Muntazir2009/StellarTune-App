@@ -19,7 +19,6 @@ import androidx.core.app.ServiceCompat;
 import androidx.core.content.ContextCompat;
 
 import com.liskovsoft.smartyoutubetv2.tv.R;
-import com.newtube.mobile.ui.browse.MobileBrowseActivity;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -548,8 +547,8 @@ public final class MobileDownloadService extends Service {
     }
 
     private static PendingIntent openDownloadsIntent(Context context) {
-        Intent intent = new Intent(context, MobileBrowseActivity.class)
-                .setAction(MobileBrowseActivity.ACTION_OPEN_DOWNLOADS)
+        Intent intent = new Intent(context, com.newtube.mobile.ui.meetune.MeeTuneActivity.class)
+                .setAction(com.newtube.mobile.ui.meetune.MeeTuneActivity.ACTION_OPEN_DOWNLOADS)
                 .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP
                         | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
         return PendingIntent.getActivity(context, 0, intent,

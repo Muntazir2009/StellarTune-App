@@ -55,6 +55,9 @@ public class MeeTuneActivity extends MobileActivity implements MiniPlayerBridge.
     private static final int SORT_ZA = 3;
 
     /** A page on the stack: what it loads and, once loaded, its rows and scroll. */
+    /** Set when the launch intent asks for the Downloads page (download notification tap). */
+    private static boolean pendingDownloadsOpen;
+
     private static final class Page {
         final int tab;
         String title;
@@ -110,18 +113,23 @@ public class MeeTuneActivity extends MobileActivity implements MiniPlayerBridge.
     private MeeTuneMiniPill mPill;
 
 
+    /** STELLARTUNE: the download notifications open the Downloads page here. */
+    public static final String ACTION_OPEN_DOWNLOADS = "io.qzz.muntazir.stellartune.OPEN_DOWNLOADS";
+
     @Override
     protected void onCreate(@Nullable Bundle state) {
         super.onCreate(state);
+        if (ACTION_OPEN_DOWNLOADS.equals(getIntent() != null ? getIntent().getAction() : null)) {
+            pendingDownloadsOpen = true;
+        }
         MeeTuneSongCache.warmUp(this);
         setContentView(R.layout.activity_meetune);
         // MEETUBE(themes): the theme's pattern shows through the cover's frame, and behind the fading cover
         ((com.newtube.mobile.ui.common.GlassSource) findViewById(R.id.meetune_cover_source)).setSeeThrough(
                 !(findViewById(R.id.meetune_blur).getBackground() instanceof android.graphics.drawable.ColorDrawable));
         com.newtube.mobile.ui.common.Motion.frostIn(findViewById(android.R.id.content)); // comes in out of MeeTube's blur
-        // The mini card reorders its last host through ViewManager; Back from here is MeeTube.
-        ViewManager.instance(this).register(MeeTuneActivity.class, MeeTuneActivity.class,
-                com.newtube.mobile.ui.browse.MobileBrowseActivity.class);
+        // STELLARTUNE: music home is the app's root screen (no parent - Back leaves the app).
+        ViewManager.instance(this).register(MeeTuneActivity.class, MeeTuneActivity.class);
         registerBackHandler(mBackPeek);
 
         mList = findViewById(R.id.meetune_list);
@@ -207,17 +215,15 @@ public class MeeTuneActivity extends MobileActivity implements MiniPlayerBridge.
         View brand = findViewById(R.id.meetune_brand);
         com.newtube.mobile.ui.common.Stretch.attach(brand); // MEETUBE(stretch, #489): pulled, it stretches
         mSnowCap = com.newtube.mobile.ui.common.SnowCap.install(brand);
-        brand.setOnClickListener(v -> { // Home's brand pill: back to MeeTube
+        brand.setOnClickListener(v -> { // STELLARTUNE: a tap is a playful nudge; hold for the greeting
             Haptics.click(v);
             com.newtube.mobile.ui.common.Motion.nudge(v);
-            MeeTune.leave(this);
         });
         // MEETUNE(greeting): holding the brand opens the music greeting, as on MeeTube.
         GreetingOverlay greeting = new GreetingOverlay(this, findViewById(R.id.mobile_greet_overlay),
                 source, true, () -> push(settingsPage(MeeTuneSettings.SETTINGS)));
         brand.setOnLongClickListener(v -> {
-            if (com.newtube.mobile.ui.party.Party.isOn()) com.newtube.mobile.ui.party.PartyChat.open(this); // its outline is on the pill
-            else greeting.show();
+            greeting.show();
             return true;
         });
         mSort.setOnClickListener(v -> {
@@ -346,6 +352,12 @@ public class MeeTuneActivity extends MobileActivity implements MiniPlayerBridge.
                 mStack.push(restored);
             }
             restoredQuery = com.newtube.mobile.ui.common.LastSession.meeTuneSearchQuery(this);
+        }
+        if (pendingDownloadsOpen) {
+            pendingDownloadsOpen = false;
+            Page downloads = new Page(mTab);
+            downloads.browseId = com.newtube.mobile.ui.meetune.MeeTune.DOWNLOADS;
+            mStack.push(downloads);
         }
         show(current(), false);
         if ((state != null || restorePending) && mTab == SEARCH && mStack.isEmpty()
@@ -711,7 +723,6 @@ public class MeeTuneActivity extends MobileActivity implements MiniPlayerBridge.
         boolean brand = !pushed && page.tab == HOME;
         findViewById(R.id.meetune_brand).setVisibility(brand ? View.VISIBLE : View.GONE);
         if (brand) showBrand();
-        syncMeeTubeHint(brand);
         mTitle.setVisibility(search || brand ? View.GONE : View.VISIBLE);
         boolean library = !pushed && page.tab == LIBRARY;
         View librarySearch = librarySearch();
@@ -2310,16 +2321,6 @@ public class MeeTuneActivity extends MobileActivity implements MiniPlayerBridge.
 
     private final MeeTuneSettings.Host mSettingsHost = which -> push(settingsPage(which));
 
-    /** "Tap the icon to switch to MeeTube" under Home's brand pill, until its X or the first switch back. */
-    private void syncMeeTubeHint(boolean home) {
-        View hint = findViewById(R.id.meetune_meetube_hint);
-        if (!home || !MeeTune.meeTubeHint(this)) {
-            hint.setVisibility(View.GONE);
-            return;
-        }
-        MeeTune.showSwitchHint(this, hint, findViewById(R.id.meetune_brand), findViewById(R.id.meetune_blur),
-                R.id.meetune_meetube_hint_close, () -> MeeTune.leave(this), () -> MeeTune.closeMeeTubeHint(this));
-    }
 
     private boolean mOffline;
     private com.newtube.mobile.ui.common.OfflineWatch mOfflineWatch;
@@ -2708,7 +2709,6 @@ public class MeeTuneActivity extends MobileActivity implements MiniPlayerBridge.
     @Override
     protected void onResume() {
         super.onResume();
-        com.newtube.mobile.ui.playback.WatchLook.lightParty(this);
         com.newtube.mobile.ui.common.LastSession.saveMode(this, true);
         MiniPlayerBridge.registerMiniHost(this);
         if (mOfflineWatch == null) mOfflineWatch = new com.newtube.mobile.ui.common.OfflineWatch(this, this::syncOffline);

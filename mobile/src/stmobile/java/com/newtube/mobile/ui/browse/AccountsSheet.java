@@ -20,7 +20,6 @@ import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.newtube.mobile.Profiles;
 import com.newtube.mobile.ui.common.Haptics;
-import com.newtube.mobile.ui.profiles.ProfilePickerActivity;
 import com.newtube.mobile.ui.signin.WebSignInSheet;
 import com.newtube.mobile.ui.signin.OneAccount;
 import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
@@ -68,10 +67,6 @@ public final class AccountsSheet {
     }
 
     private static void buildAndShow(Activity activity, List<Account> accounts, Runnable onAccountsChanged) {
-        if (Profiles.isIncognito()) { // MEETUBE(profiles): nobody signs in there, the way out is another profile
-            ProfilePickerActivity.open(activity);
-            return;
-        }
         BottomSheetDialog sheet = Haptics.watch(new BottomSheetDialog(activity));
         View content = LayoutInflater.from(activity).inflate(R.layout.sheet_mobile_accounts, null);
         LinearLayout list = content.findViewById(R.id.accounts_sheet_list);

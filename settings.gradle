@@ -1,7 +1,7 @@
+// STELLARTUNE(trim): video-only modules removed - sabr-media3 (SABR shipped disabled, video
+// streaming experiment), macrobenchmark (video-era perf harness), discord-addon (downloaded
+// video-presence add-on). doubletapplayerview-media3 stays: its view IS the player surface.
 include ':mobile', ':common', ':filepicker-lib', ':doubletapplayerview-media3', ':slidableactivity'
-include ':macrobenchmark'
-include ':sabr-media3'
-include ':discord-addon' // MEETUBE(discord): downloaded add-on, not part of the APK
 
 def rootDir = settingsDir
 

@@ -64,7 +64,7 @@ public final class NavFold implements NavHider.Morph {
         tabFab.setOnClickListener(v -> { // the bar opens back on Home, as a tap on its Home tab
             Motion.pop(v);
             onTab.run();
-            int home = MediaGroup.TYPE_HOME + MobileBrowseActivity.ITEM_ID_OFFSET;
+            int home = MediaGroup.TYPE_HOME + 1_000_000; // STELLARTUNE: item ids are sectionId + 1e6
             if (tabs.getMenu().findItem(home) != null) {
                 tabs.setSelectedItemId(home);
             }
@@ -248,7 +248,7 @@ public final class NavFold implements NavHider.Morph {
     private View[] fabs() {
         int circles = NavTabs.scrollCircles(mBar.getContext());
         boolean search = circles != NavTabs.CIRCLES_TAB
-                && mTabs.getMenu().findItem(MobileBrowseActivity.SEARCH_ITEM_ID) != null;
+                && mTabs.getMenu().findItem(2_000_001) != null; // STELLARTUNE: search tab id
         boolean tab = circles != NavTabs.CIRCLES_SEARCH;
         return search && tab ? new View[] {mSearchFab, mTabFab} : search ? new View[] {mSearchFab}
                 : tab ? new View[] {mTabFab} : new View[0];
