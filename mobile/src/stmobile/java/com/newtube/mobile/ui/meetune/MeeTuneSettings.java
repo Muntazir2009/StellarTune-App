@@ -239,7 +239,7 @@ final class MeeTuneSettings {
     /** What the empty field suggests: the settings people look for most, and ones easy to miss. */
     private static final int[] SUGGESTED = {R.string.meetune_eq, R.string.meetune_spatial_and_8d, R.string.meetune_crossfade,
             R.string.mobile_settings_smart_offline, R.string.meetune_stream_wifi, R.string.meetune_local_folders,
-            R.string.meetune_lock_title, R.string.meetune_player_style};
+            R.string.meetune_player_style};
     /** The pinned search pill's height with the gap under it, dp. */
     static final int SEARCH_ROOM = 60;
 
@@ -1453,8 +1453,6 @@ final class MeeTuneSettings {
         topic(card, R.drawable.ic_effects_sparkle, CUSTOMIZE_EFFECTS, R.string.meetune_cust_effects_summary);
         topic(card, R.drawable.ic_settings_customize, WIDGETS, R.string.mobile_settings_widget_glass);
         card.addView(divider());
-        row(card, R.drawable.ic_bar_lock, getString(R.string.meetune_lock_title), getString(R.string.meetune_lock_summary),
-                null, true, v -> MeeTuneLockSettings.open(mActivity));
     }
 
     private void topic(LinearLayout card, int icon, int which, int summary) {

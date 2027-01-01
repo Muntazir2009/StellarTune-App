@@ -223,6 +223,11 @@ public final class SettingsPages {
         rows.add(icon(R.drawable.ic_mobile_update,
                 SettingsRow.action(context.getString(R.string.mobile_settings_version), versionLine(context), page -> { })));
 
+        // STELLARTUNE(diagnostic): one-tap check of the song pipeline, for "stuck at 0:00" reports.
+        rows.add(icon(R.drawable.ic_settings_storage, SettingsRow.action(context.getString(R.string.stellartune_diag),
+                context.getString(R.string.stellartune_diag_summary),
+                page -> DiagnosticRun.start(page.requireActivity()))));
+
         rows.add(SettingsRow.divider());
         // STELLARTUNE(credits): the base projects this app stands on.
         rows.add(SettingsRow.note(context.getString(R.string.stellartune_about_lineage)));

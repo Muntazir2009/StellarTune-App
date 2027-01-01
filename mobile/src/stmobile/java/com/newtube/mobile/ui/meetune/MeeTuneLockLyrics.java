@@ -1,6 +1,7 @@
 package com.newtube.mobile.ui.meetune;
 
 import android.animation.ValueAnimator;
+import com.newtube.mobile.ui.playback.WordLyrics;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
@@ -68,7 +69,7 @@ public final class MeeTuneLockLyrics extends View {
     private final Runnable goHome = this::goHome;
 
     // What the caller gave, without the empty lines of a timed song.
-    @Nullable private MeeTuneLock.Words source;
+    @Nullable private WordLyrics.Words source;
     private boolean loading;
     private CharSequence[] lines = new CharSequence[0];
     @Nullable private long[] times;
@@ -122,7 +123,7 @@ public final class MeeTuneLockLyrics extends View {
         describe();
     }
 
-    public void setWords(@Nullable MeeTuneLock.Words words, boolean loading) {
+    public void setWords(@Nullable WordLyrics.Words words, boolean loading) {
         if (words == source && loading == this.loading && builtWidth >= 0) return;
         source = words;
         this.loading = loading;
@@ -147,11 +148,11 @@ public final class MeeTuneLockLyrics extends View {
 
     public void applyPrefs() {
         Context context = getContext();
-        size = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, MeeTuneLock.get(context, MeeTuneLock.LYRICS_SIZE),
+        size = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, WordLyrics.get(context, WordLyrics.LYRICS_SIZE),
                 getResources().getDisplayMetrics());
-        align = MeeTuneLock.get(context, MeeTuneLock.LYRICS_ALIGN);
-        byWord = MeeTuneLock.on(context, MeeTuneLock.LYRICS_WORDS);
-        blurOthers = MeeTuneLock.on(context, MeeTuneLock.LYRICS_BLUR);
+        align = WordLyrics.get(context, WordLyrics.LYRICS_ALIGN);
+        byWord = true; // STELLARTUNE(trim): word fill always on (was the lock screen's setting)
+        blurOthers = true; // STELLARTUNE(trim): sung-line blur always on
         paint.setTypeface(MeeTune.lyricsTypeface(context));
         paint.setTextSize(size);
         messagePaint.setTypeface(paint.getTypeface());
@@ -164,7 +165,7 @@ public final class MeeTuneLockLyrics extends View {
     // ------------------------------------------------------------------ words
 
     /** An empty timed line only says when the one before it ends, so it goes, and its time stays. */
-    private void takeWords(@Nullable MeeTuneLock.Words from) {
+    private void takeWords(@Nullable WordLyrics.Words from) {
         int count = from == null ? 0 : from.lines.length;
         boolean timed = count > 0 && from.times != null;
         if (timed) count = Math.min(count, from.times.length);

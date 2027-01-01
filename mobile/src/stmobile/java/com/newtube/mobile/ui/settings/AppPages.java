@@ -1358,7 +1358,7 @@ public final class AppPages {
             rows.add(SettingsRow.<Integer>choice(context.getString(label))
                     .option(context, R.string.mobile_settings_player_menu_main, WatchLook.MENU_MAIN)
                     .option(context, R.string.mobile_menu_more, WatchLook.MENU_MORE)
-                    .option(context, R.string.meetune_lock_set_hidden, WatchLook.MENU_HIDDEN)
+                    .option(context, R.string.mobile_settings_off, WatchLook.MENU_HIDDEN)
                     .bind(() -> WatchLook.menuPlace(context, shorts, label),
                             place -> WatchLook.setMenuPlace(context, shorts, label, place)));
         }

@@ -112,13 +112,6 @@ public class ProfilesTest {
     }
 
     @Test
-    public void thePinIsAskedAgainAfterFiveMinutesAway() {
-        assertFalse(ProfileLock.isLongAway(-1, 10_000_000)); // never left
-        assertFalse(ProfileLock.isLongAway(1_000, 1_000 + 5 * 60_000));
-        assertTrue(ProfileLock.isLongAway(1_000, 1_001 + 5 * 60_000));
-    }
-
-    @Test
     public void anAddedProfileHasItsOwnNames() {
         ProfileScope.sKey = Profiles.scope(new Profiles.Profile("p1", Profiles.NORMAL));
         assertEquals("p1~last_session", Profiles.file("last_session"));

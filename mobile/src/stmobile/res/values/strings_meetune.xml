@@ -609,4 +609,21 @@
     <string name="meetune_remove_cards_ask">Remove %1$d from your library? Playlists you made are deleted for good.</string>
     <string name="meetune_swipe_anywhere">Swipe down anywhere to minimize</string>
     <string name="meetune_swipe_anywhere_summary">A swipe down from any part of the player minimizes it. Off, only one that starts at the top does</string>
+    <string name="meetune_lock_set_song_colour" translatable="false">Song colour</string>
+    <!-- STELLARTUNE(trim): kept from the lock screen set - the player's own seek glow labels. -->
+    <string name="meetune_seek_glow" translatable="false">Seek bar glow</string>
+    <!-- STELLARTUNE(diagnostic): one-tap playback pipeline check, in Settings > About. -->
+    <string name="stellartune_diag_title" translatable="false">Playback diagnostic</string>
+    <string name="stellartune_diag" translatable="false">Check playback (run this if songs won\'t play)</string>
+    <string name="stellartune_diag_summary" translatable="false">Fetches a test song\'s stream data and shows what came back</string>
+    <string name="stellartune_diag_running" translatable="false">Checking the song pipeline…</string>
+    <string name="stellartune_diag_ok" translatable="false">The song pipeline answered in %1$.1f s.</string>
+    <string name="stellartune_diag_dash" translatable="false">DASH: %1$s</string>
+    <string name="stellartune_diag_formats" translatable="false">%1$d formats</string>
+    <string name="stellartune_diag_unplayable" translatable="false">The answer marks this song unplayable.</string>
+    <string name="stellartune_diag_bot" translatable="false">The answer asks for a bot check (sign-in may fix it).</string>
+    <string name="stellartune_diag_failed" translatable="false">The song request failed after %1$.1f s:</string>
+    <string name="stellartune_diag_empty" translatable="false">The request returned nothing (no answer, no error) after %1$.1f s.</string>
+    <string name="stellartune_diag_timeout" translatable="false">No answer in %1$d s - the request hangs on this network. That is the \"stuck at 0:00\" symptom: stream data never arrives, so nothing ever plays.</string>
+    <string name="stellartune_diag_error" translatable="false">The check itself hit an error:</string>
 </resources>

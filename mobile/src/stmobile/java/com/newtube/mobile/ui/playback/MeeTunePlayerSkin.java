@@ -115,7 +115,7 @@ public final class MeeTunePlayerSkin {
         }
 
         /** MEETUNE(lock screen music): the song as a lock screen (a long press on the audio pill). */
-        void lockScreen();
+
     }
 
     private static final long TICK_MS = 250; // the sung line keeps up
@@ -599,8 +599,7 @@ public final class MeeTunePlayerSkin {
         mRoot.findViewById(R.id.meetune_player_info).setOnClickListener(v ->
                 showDevice(mRoot.findViewById(R.id.meetune_player_device).getVisibility() != View.VISIBLE));
         mRoot.findViewById(R.id.meetune_player_info).setOnLongClickListener(v -> {
-            Haptics.longPress(v);
-            mControls.lockScreen();
+            Haptics.longPress(v); // STELLARTUNE(trim): was the lock-screen entry's long press
             return true;
         });
         if (mAudio != null) { // a speaker or headset connecting or leaving renames the line at once
@@ -1167,7 +1166,7 @@ public final class MeeTunePlayerSkin {
             Object words = java.util.Arrays.asList(mLyrics, mRomanized, mLyricsOffset);
             if (!words.equals(mClearWords)) {
                 mClearWords = words;
-                mClearLyrics.setWords(MeeTuneLockScreen.words(mLyrics, mRomanized, mLyricsOffset), false);
+                mClearLyrics.setWords(WordLyrics.words(mLyrics, mRomanized, mLyricsOffset), false);
             }
             mClearLyrics.setPosition(mControls.position(), mControls.playing());
         }
@@ -2531,7 +2530,7 @@ public final class MeeTunePlayerSkin {
         } else {
             for (int i = 0; i < mLyrics.lines.size(); i++) {
                 com.newtube.mobile.ui.meetune.SungLine line = lyricLine(mLyrics.text(i, mRomanized, mTranslation), 30, 0x59FFFFFF);
-                if (mWordLyrics) line.setWords(MeeTuneLockScreen.words(mLyrics, i, 0));
+                if (mWordLyrics) line.setWords(WordLyrics.words(mLyrics, i, 0));
                 line.setPadding(0, 0, 0, Math.round(20 * density));
                 long at = Math.max(0, mLyrics.times[i] - mLyricsOffset);
                 line.setOnClickListener(v -> { // like Spotify: a tapped line plays from there

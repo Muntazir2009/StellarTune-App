@@ -121,7 +121,6 @@ public abstract class MobileActivity extends MotherActivity {
     @Override
     protected void onDestroy() {
         ThemeMode.unregister(this);
-        com.newtube.mobile.ui.playback.MeeTuneLockScreen.unguard(this);
         super.onDestroy();
     }
 
@@ -184,11 +183,6 @@ public abstract class MobileActivity extends MotherActivity {
         }
         mRecreating = true; // one relaunch, however many checks run before it happens
         recreate();
-        return false;
-    }
-
-    /** MEETUNE(lock screen music): the lock screen is over this screen now, so nothing else asks for its passcode. */
-    public boolean showsLockScreen() {
         return false;
     }
 
@@ -603,7 +597,6 @@ public abstract class MobileActivity extends MotherActivity {
         mFrontOrder = ++sFronts;
         feedBack(true);
         HighRefresh.apply(this); // MEETUBE(performance): back from Settings with it changed
-        com.newtube.mobile.ui.playback.MeeTuneLockScreen.guard(this, showsLockScreen());
 
         // Mandatory: keeps the ViewManager back-stack/parent lookup correct.
         if (isBackStackScreen()) {
