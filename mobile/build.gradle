@@ -303,8 +303,8 @@ android {
             targetSdk = project.ext.targetSdkVersion
             // STELLARTUNE: version lineage starts at StellarTune 1.0.0; the code encodes it
             // (1.0.0 -> 10000, 1.0.1 -> 10001, 1.1.0 -> 10100, 2.0.0 -> 20000).
-            versionCode 10002
-            versionName project.findProperty('betaVersion') ? "${project.betaVersion} Beta" : "1.0.2 Steady Light"
+            versionCode 10003
+            versionName project.findProperty('betaVersion') ? "${project.betaVersion} Beta" : "1.0.3 Steady Light"
         }
     }
 }
