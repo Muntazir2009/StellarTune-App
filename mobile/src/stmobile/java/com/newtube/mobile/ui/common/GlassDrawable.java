@@ -5,7 +5,6 @@ import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
-import android.graphics.LinearGradient;
 import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
@@ -42,7 +41,7 @@ public final class GlassDrawable extends Drawable {
     private static final float PAGE_BLUR_DP = 24f;
     /** A dark-theme page pill's tint: the app's glass (meetube_glass_tint), as the search bar. */
     private static final int PAGE_TINT = 0x66000000;
-    private static final float SATURATION = 1.5f;
+    private static final float SATURATION = 1.08f; // STELLARTUNE(matte): barely a lift, not the glossy 1.5x
     private static final int TINT = 0x47000000;
     private static final int FALLBACK_TINT = 0x8C000000;
     private static final int NOISE_ALPHA = 10;
@@ -272,10 +271,10 @@ public final class GlassDrawable extends Drawable {
             mRecordedX = Integer.MIN_VALUE;
             return;
         }
-        // light from above, a faint bounce at the bottom (GlassView's rim without runtime shaders)
-        mRim.setShader(new LinearGradient(0, mShape.top, 0, mShape.bottom,
-                new int[] {0x66FFFFFF, 0x14FFFFFF, 0x0AFFFFFF, 0x2EFFFFFF},
-                new float[] {0f, 0.35f, 0.7f, 1f}, Shader.TileMode.CLAMP));
+        // STELLARTUNE(matte): a flat hairline at 16% white - the same quiet edge as GlassView's, no
+        // light from above and no bounce at the bottom (those were the glossy rim's last stand here).
+        mRim.setShader(null);
+        mRim.setColor(0x29FFFFFF);
         mRecordedX = Integer.MIN_VALUE;
     }
 

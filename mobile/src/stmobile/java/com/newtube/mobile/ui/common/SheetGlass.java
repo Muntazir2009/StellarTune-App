@@ -69,9 +69,13 @@ public final class SheetGlass {
     private static final int LIQUID_SCALE = 2;
     private static int sStyle = -1;
 
-    /** Whether this phone can draw {@link #STYLE_LIQUID}. */
+    /**
+     * STELLARTUNE(matte): always false now - the Liquid slab (a clear lens bending the page, with its
+     * soft light) was the glossy extreme of the set. A saved Liquid pick lands on the matte frosted
+     * glass, and the picker no longer offers it.
+     */
     public static boolean hasLiquid() {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU;
+        return false;
     }
 
     public static int style(Context context) {
@@ -304,7 +308,8 @@ public final class SheetGlass {
         if (cornerPx > 0) {
             // The message pill (its own tint) takes the hairline alone: the sheen is a sheet's 72dp
             // top light, and cut down to a 48dp capsule it left two painted-on arcs at the ends.
-            rim(cover, cornerPx, tint == 0);
+            // STELLARTUNE(matte): the sheen itself is gone - the top of a sheet no longer lights up.
+            rim(cover, cornerPx);
         }
         if (style == STYLE_MIST) {
             // A milky veil with a fine grain over the page, blurred like the glass.
@@ -325,31 +330,22 @@ public final class SheetGlass {
     }
 
     /**
-     * The frosted edge, over everything the sheet holds: a hairline rim lit along the rounded corners
-     * and a faint sheen fading down from the top. An overlay, not a foreground, so the frame's
-     * padding for the system bars does not inset it from the glass.
+     * STELLARTUNE(matte): the frosted edge, over everything the sheet holds - a quiet hairline rim
+     * around the rounded corners. The 72dp top sheen is gone: a matte sheet does not light up.
+     * An overlay, not a foreground, so the frame's padding for the system bars does not inset it
+     * from the glass.
      */
-    private static void rim(@NonNull View cover, float cornerPx, boolean sheenToo) {
+    private static void rim(@NonNull View cover, float cornerPx) {
         if (cover.getTag(R.id.mobile_sheet_rim) != null) {
             return;
         }
         Context context = cover.getContext();
         float density = context.getResources().getDisplayMetrics().density;
-        android.graphics.drawable.GradientDrawable sheen = new android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[] {ContextCompat.getColor(context, R.color.meetube_glass_sheen), 0});
-        sheen.setCornerRadii(new float[] {cornerPx, cornerPx, cornerPx, cornerPx, 0, 0, 0, 0});
         android.graphics.drawable.GradientDrawable line = new android.graphics.drawable.GradientDrawable();
         line.setCornerRadius(cornerPx);
-        // the message pill: the player pills' white hairline (GlassDrawable), dark in both themes
-        int lineColor = ContextCompat.getColor(context, sheenToo ? R.color.meetube_glass_rim : R.color.meetube_toast_rim);
+        int lineColor = ContextCompat.getColor(context, R.color.meetube_glass_rim);
         line.setStroke(Math.max(1, Math.round(density)), lineColor);
-        android.graphics.drawable.LayerDrawable rim = new android.graphics.drawable.LayerDrawable(
-                sheenToo ? new Drawable[] {sheen, line} : new Drawable[] {line});
-        if (sheenToo) {
-            rim.setLayerHeight(0, Math.round(72 * density));
-            rim.setLayerGravity(0, android.view.Gravity.TOP | android.view.Gravity.FILL_HORIZONTAL);
-        }
+        android.graphics.drawable.LayerDrawable rim = new android.graphics.drawable.LayerDrawable(new Drawable[] {line});
         int overhang = Math.round(dockedOverhang(cover, cornerPx));
         rim.setBounds(0, 0, cover.getWidth(), cover.getHeight() + overhang);
         cover.getOverlay().add(rim);

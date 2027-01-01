@@ -38,26 +38,27 @@ import com.liskovsoft.smartyoutubetv2.tv.R;
 import java.util.Random;
 
 /**
- * MEETUBE(glass): iOS-style liquid glass over a {@link GlassSource}: a floating bar
- * drawn with plain RenderNodes, with these numbers:
+ * STELLARTUNE(matte): the frosted glass over a {@link GlassSource} - a soft matte blur, a subtle
+ * tint, a fine grain, and a quiet hairline edge:
  *
  * <ol>
- *   <li>API 31+: the source's live RenderNode, saturated 1.5x and lightly blurred (8dp), so what
- *       is under the glass stays readable and the lens below visibly bends it;</li>
- *   <li>API 33+: Kyant's backdrop lens - a circle-profile refraction 24dp deep along the rim with
- *       a depth bulge and seven-band chromatic dispersion;</li>
- *   <li>a #121212 tint at 40%, fine grain, and the specular rim: white at 50%, additive, lit along
- *       a 45 degree normal.</li>
+ *   <li>API 31+: the source's live RenderNode, lightly saturated (1.08x, barely a lift) and
+ *       blurred (8dp) - what is under the glass stays readable, frosted, never glossy;</li>
+ *   <li>a #121212 tint at 40% and a fine grain, the matte surface's tooth;</li>
+ *   <li>no shine: no refraction lens, no chromatic dispersion, no specular rim - only a soft
+ *       1dp hairline at 16% white, so the edge reads without catching light.</li>
  * </ol>
  *
  * Below API 31 there is nothing to sample, so the glass falls back to a near-opaque tint.
- * Children draw on top, unrefracted. Wire it with {@link #setSource}.
+ * Children draw on top. Wire it with {@link #setSource}. The earlier liquid look (Kyant's
+ * refraction lens, the 45-degree specular highlight) is gone: it read glossy, and re-drawing
+ * the refracted pass each scroll frame was the costliest step of the three.
  */
 public class GlassView extends FrameLayout {
     private static final float BLUR_DP = 8f;
     /** How far past an edge {@link #setBlurReach} looks: the blur's whole kernel. */
     public static final float BLUR_REACH_DP = 2 * BLUR_DP;
-    private static final float SATURATION = 1.5f;
+    private static final float SATURATION = 1.08f;
     private static final float REFRACTION_HEIGHT_DP = 24f;
     private static final float REFRACTION_AMOUNT_DP = 24f;
     private static final float HIGHLIGHT_ANGLE = 45f;
@@ -167,7 +168,7 @@ public class GlassView extends FrameLayout {
     private final float mBaseCorner;
     private final boolean mBaseLiquid;
     private int mTint;
-    /** Liquid: lens and specular rim (floating pills). Off: a flat frosted bar (top bar). */
+    /** STELLARTUNE(matte): floating pills carry the grain (the matte tooth); a flat top bar stays true black. */
     private boolean mLiquid;
     /** MEETUBE(nav style): false drops the edge highlight (Glassy glass has no outline). */
     private boolean mRimOn = true;
@@ -265,25 +266,18 @@ public class GlassView extends FrameLayout {
         setUpRim(mRimPaint, mDensity);
     }
 
-    /** Kyant's Highlight.Default: a 0.5dp line (stroked 1dp across the edge), softened by 0.25dp. */
+    /** STELLARTUNE(matte): the quiet hairline - 1dp stroked, 16% white, softened by 0.25dp. No
+     * directional light, no additive blend: an edge to read, not a rim that shines. */
     private static void setUpRim(Paint paint, float density) {
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(density);
+        paint.setColor(0x29FFFFFF); // 16% white
         paint.setMaskFilter(new BlurMaskFilter(0.25f * density, BlurMaskFilter.Blur.NORMAL));
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            paint.setBlendMode(BlendMode.PLUS);
-        }
     }
 
-    /** The light rim catching the corners, for its {@code w} x {@code h} rounded rect. */
+    /** The matte edge carries no shader: a flat hairline, the same on every side. */
     private static Shader rimShader(int w, int h, float radius) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            return highlight(w, h, radius);
-        }
-        // No runtime shaders: light from above, a faint bounce at the bottom.
-        return new LinearGradient(0, 0, 0, h,
-                new int[] {0x66FFFFFF, 0x14FFFFFF, 0x0AFFFFFF, 0x2EFFFFFF},
-                new float[] {0f, 0.35f, 0.7f, 1f}, Shader.TileMode.CLAMP);
+        return null;
     }
 
     /**
@@ -595,15 +589,7 @@ public class GlassView extends FrameLayout {
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
         mRimRect.set(0, 0, w, h);
-        // MEETUNE(fold): the mini pill and its two circles resize every frame while the bar folds;
-        // compiling a fresh AGSL shader per frame (rim and lens) stuttered. One each, new uniforms.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (mHighlight == null) mHighlight = highlight(w, h, radius(w, h));
-            else setHighlight((RuntimeShader) mHighlight, w, h, radius(w, h));
-            mRimPaint.setShader((Shader) mHighlight);
-        } else {
-            mRimPaint.setShader(rimShader(w, h, radius(w, h)));
-        }
+        // STELLARTUNE(matte): the edge is a flat hairline (setUpRim), no highlight shader to size.
         if (mFadeUp) {
             mFadeBottom = h;
             mFadePaint.setShader(fadeUp(h));
@@ -696,7 +682,10 @@ public class GlassView extends FrameLayout {
         int w = getWidth();
         int h = getHeight();
         int s = scale();
-        boolean lens = mLiquid && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU;
+        // STELLARTUNE(matte): no refraction pass - the lens bent the page along the rim and split
+        // it into chromatic bands, which read glossy and cost a second RenderNode draw per frame.
+        // One blurred sample, a subtle tint and the grain: the frost is soft and matte now.
+        boolean lens = false;
         if (lens && mSoft == null) {
             mSoft = new RenderNode("MeeTube glass soft");
         }
