@@ -798,14 +798,14 @@ public final class MeeTune {
     }
 
     /** Back to the song as it was (its cover or canvas), from where the video is. */
-    static void hideVideoSong(Activity activity, MusicApi.Item item) {
+    public static void hideVideoSong(Activity activity, MusicApi.Item item) {
         MusicApi.Item song = VIDEO_SONG_OF.remove(item.videoId);
         VIDEO_SONGS.remove(item.videoId);
         play(activity, song != null ? song : item, playingAt());
     }
 
     /** The official music video when YouTube Music pairs one, else the first video a search for it finds. */
-    static void playVideoSong(Activity activity, MusicApi.Item item) {
+    public static void playVideoSong(Activity activity, MusicApi.Item item) {
         if (item.videoId == null) return;
         sVideoSongLoading = true;
         sVideoSongLoadingAt = android.os.SystemClock.elapsedRealtime();
@@ -1424,7 +1424,7 @@ public final class MeeTune {
     }
 
     /** The playing song as MeeTune knows it; a radio's next song only by its video's title, artist and cover. */
-    static MusicApi.Item item(Video video) {
+    public static MusicApi.Item item(Video video) {
         MusicApi.Item known = ITEMS.get(video.videoId);
         if (known != null) {
             if (known.title == null) { // opened by its id alone; its video has been named since

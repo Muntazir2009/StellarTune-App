@@ -224,16 +224,6 @@
 
         </view>
 
-        <ViewStub
-            android:id="@+id/meetune_player_games_stub"
-            android:inflatedId="@+id/meetune_player_games_page"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:layout_marginHorizontal="12dp"
-            android:layout_marginBottom="4dp"
-            android:layout="@layout/meetune_games_page" />
-
         <!-- Queue: the song small at the top as on Lyrics, then what plays now and next. -->
         <LinearLayout
             android:id="@+id/meetune_player_queue_page"

@@ -162,21 +162,10 @@ public class CarMediaService extends MediaLibraryService {
 
     /** A player for {@link CarMediaSource}'s songs, sound only: the car's, and the closed app's. */
     public static ExoPlayer soundPlayer(android.content.Context context) {
-        DefaultTrackSelector selector = new DefaultTrackSelector(context);
-        selector.setParameters(selector.buildUponParameters()
-                .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true) // sound only: no video is fetched
-                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
-                .setMaxAudioBitrate(CarMusic.maxAudioBitrate(context)));
-        return new ExoPlayer.Builder(context)
-                .setTrackSelector(selector)
-                .setMediaSourceFactory(new CarMediaSource.Factory(context))
-                .setAudioAttributes(new AudioAttributes.Builder()
-                        .setUsage(C.USAGE_MEDIA)
-                        .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
-                        .build(), /* handleAudioFocus= */ true)
-                .setHandleAudioBecomingNoisy(true)
-                .setWakeMode(C.WAKE_MODE_NETWORK)
-                .build();
+        // STELLARTUNE(swipe fix): built on the app player's own audio sink now, so the StellarTune
+        // equalizer and the rest of its sound chain keep running after the app is swiped away.
+        return com.newtube.mobile.player.Media3PlayerInitializer.soundPlayer(
+                context, CarMusic.maxAudioBitrate(context), new CarMediaSource.Factory(context));
     }
 
     @Nullable

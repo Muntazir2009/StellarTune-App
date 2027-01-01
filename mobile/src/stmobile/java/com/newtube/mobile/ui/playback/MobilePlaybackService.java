@@ -853,7 +853,7 @@ public class MobilePlaybackService extends Service {
      * the sound goes on here. Never let go of the foreground between the two (see {@link #attachPlayer}).
      */
     void playOn(Video video, java.util.List<Video> next, long positionMs,
-                androidx.media3.common.PlaybackParameters speed, boolean incognito) {
+                androidx.media3.common.PlaybackParameters speed, boolean incognito, float volume) {
         try {
             startService(new Intent(this, MobilePlaybackService.class)); // outlives the screen's binding
         } catch (IllegalStateException e) {
@@ -861,7 +861,7 @@ public class MobilePlaybackService extends Service {
         }
         com.liskovsoft.smartyoutubetv2.common.misc.NetPath.log("closed playback video=" + video.videoId
                 + " at=" + positionMs + " next=" + next.size());
-        ClosedPlayback closed = new ClosedPlayback(this, video, next, positionMs, speed, incognito);
+        ClosedPlayback closed = new ClosedPlayback(this, video, next, positionMs, speed, incognito, volume);
         attach(closed.player, null, closed, closedTap(this, video));
     }
 

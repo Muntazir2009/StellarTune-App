@@ -477,17 +477,6 @@ public final class MeeTuneSongMenu {
                 });
             }
         }
-        row(content, R.drawable.ic_meetune_video, a.getString(R.string.meetune_convert_video), null, () -> {
-            popup.dismiss();
-            MeeTune.watch(a, item);
-        });
-        boolean videoSong = MeeTune.playingVideoSong(item.videoId);
-        row(content, R.drawable.ic_meetune_video_song, a.getString(videoSong
-                ? R.string.meetune_hide_video_song : R.string.meetune_play_video_song), null, () -> {
-            popup.dismiss();
-            if (videoSong) MeeTune.hideVideoSong(a, item);
-            else MeeTune.playVideoSong(a, item);
-        });
         content.addView(divider(a));
         row(content, R.drawable.ic_player_playlist_add, a.getString(R.string.dialog_add_to_playlist), null, () -> {
             popup.dismiss();
@@ -763,41 +752,6 @@ public final class MeeTuneSongMenu {
             set.accept(get.getAsLong() + 500);
             show.run();
         });
-        place(a, popup, null, true);
-    }
-
-    /**
-     * The playing song's canvas: on or off for this song, and with a music-video loop, another part of
-     * it or not this video. {@code loop}: a music-video loop is what shows now. {@code reload} asks for
-     * the song's canvas again after a pick.
-     */
-    public static void canvas(Activity a, Video video, boolean loop, Runnable reload) {
-        String id = video.videoId;
-        if (id == null) return;
-        LinearLayout content = new LinearLayout(a);
-        PopupWindow popup = glassPopup(a, content, 264, 28);
-        boolean off = MeeTuneCanvas.isOff(a, id);
-        row(content, R.drawable.ic_meetune_video, a.getString(off ? R.string.meetune_canvas_song_on : R.string.meetune_canvas_song_off), null, () -> {
-            popup.dismiss();
-            MeeTuneCanvas.setOff(a, id, !off);
-            reload.run();
-        });
-        if (!off && MeeTuneCanvas.videoLoops(a) && MeeTuneCanvas.hasVideo(id)) {
-            boolean notVideo = MeeTuneCanvas.isNotVideo(a, id);
-            if (loop && !notVideo) {
-                row(content, R.drawable.ic_meetune_forward, a.getString(R.string.meetune_canvas_next_part), null, () -> {
-                    popup.dismiss();
-                    MeeTuneCanvas.nextPart(a, id);
-                    reload.run();
-                });
-            }
-            if (loop || notVideo) row(content, R.drawable.ic_meetune_video, a.getString(notVideo ? R.string.meetune_canvas_use_video
-                    : R.string.meetune_canvas_not_video), null, () -> {
-                popup.dismiss();
-                MeeTuneCanvas.setNotVideo(a, id, !notVideo);
-                reload.run();
-            });
-        }
         place(a, popup, null, true);
     }
 

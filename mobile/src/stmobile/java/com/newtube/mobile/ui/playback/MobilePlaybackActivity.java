@@ -5338,9 +5338,6 @@ public class MobilePlaybackActivity extends MobileActivity
                         R.string.mobile_player_sleep_timer, this::showSleepTimerSheet),
                 new com.newtube.mobile.ui.meetune.MeeTuneSongMenu.Row(R.drawable.ic_player_speed,
                         R.string.mobile_player_speed, this::showSpeedSheet),
-                new com.newtube.mobile.ui.meetune.MeeTuneSongMenu.Row(R.drawable.ic_meetune_video, R.string.meetune_canvas,
-                        () -> com.newtube.mobile.ui.meetune.MeeTuneSongMenu.canvas(this, video, mMeeTune.canvasIsLoop(),
-                                () -> mMeeTune.reloadCanvas(video))),
                 new com.newtube.mobile.ui.meetune.MeeTuneSongMenu.Row(R.drawable.ic_player_volume_up, R.string.mobile_settings_volume_boost,
                         this::toggleVolumeBoost).switchOn(() -> com.newtube.mobile.player.AudioPreferences.isVolumeBoostEnabled(this)),
                 new com.newtube.mobile.ui.meetune.MeeTuneSongMenu.Row(R.drawable.ic_effects_sparkle, R.string.meetune_enhance,
@@ -5839,8 +5836,9 @@ public class MobilePlaybackActivity extends MobileActivity
         boolean incognito = mPresenter != null && mPresenter.isIncognito(video);
         service.setOnExternalPlay(null);
         mPlaybackService = null; // destroyPlayerObjects would take its notification, and its foreground, away
+        float volume = mPlayer.getVolume(); // STELLARTUNE(swipe fix): the volume the app's player had
         return () -> {
-            service.playOn(video, next, positionMs, speed, incognito);
+            service.playOn(video, next, positionMs, speed, incognito, volume);
             if (mServiceBound) {
                 mServiceBound = false;
                 unbindService(mServiceConnection);
@@ -6523,10 +6521,6 @@ public class MobilePlaybackActivity extends MobileActivity
         // MEETUBE(speed mode): the panel a hold on the video slides through, to stay on a speed.
         addGearRow(content, sheet, R.drawable.ic_player_hold_speed, R.string.mobile_player_speed_mode,
                 null, true, this::openSpeedMode);
-        // MEETUBE(issue #236): Settings > Player's equalizer, here so a preset fits the video playing.
-        addGearRow(content, sheet, R.drawable.ic_player_equalizer, R.string.mobile_settings_equalizer,
-                com.newtube.mobile.ui.settings.EqualizerSheet.summary(this).toString(), true,
-                () -> showPlayerSheet(com.newtube.mobile.ui.settings.EqualizerSheet.create(this)));
         addGearRow(content, sheet, R.drawable.ic_player_colors, R.string.video_colors_title,
                 com.newtube.mobile.ui.settings.VideoColorsSheet.summary(this), true, this::showVideoColors);
         // Settings > Audio's Volume boost, here too: louder than recorded, or as recorded.

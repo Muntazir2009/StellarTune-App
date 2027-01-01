@@ -130,6 +130,8 @@
     <string name="meetune_cast">Cast</string>
     <string name="meetune_minimize">Minimize</string>
     <string name="meetune_like">Like</string>
+    <string name="stellartune_toggle_song">Song</string>
+    <string name="stellartune_toggle_video">Video</string>
     <string name="meetune_this_phone">This phone</string>
     <string name="meetune_sort">Sort</string>
     <string name="meetune_sort_added">Date added</string>

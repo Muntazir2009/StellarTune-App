@@ -751,8 +751,6 @@ public final class PlayerPages {
                 () -> AudioPreferences.isAutoDubAllowed(context),
                 allowed -> AudioPreferences.setAutoDubAllowed(context, allowed))
                 .enabledWhen(() -> AudioPreferences.getAudioLanguageMode(context) != AudioPreferences.LANGUAGE_ORIGINAL));
-        rows.add(SettingsRow.action(0, context.getString(R.string.mobile_settings_equalizer),
-                () -> EqualizerSheet.summary(context), EqualizerSheet::show));
 
         return new SettingsPages.Page(context.getString(R.string.mobile_settings_audio_quality), rows);
     }

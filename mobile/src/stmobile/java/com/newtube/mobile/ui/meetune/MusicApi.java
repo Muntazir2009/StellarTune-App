@@ -601,7 +601,10 @@ final class MusicApi {
             item.title = text(renderer.opt("title"));
             item.subtitle = text(renderer.opt("longBylineText"));
             item.art = thumb(renderer);
-            item.playlistId = playlistId;
+            // STELLARTUNE(mood queue): a song off a radio never carries the seed's radio forward -
+            // each song's own queue is its own radio (MeeTune.video gives it RDAMVM+its own id), so
+            // the queue after it is built from its mood: sad songs follow a sad one, happy a happy.
+            item.playlistId = playlistId != null && playlistId.startsWith("RDAMVM") ? null : playlistId;
             links(item, renderer.opt("longBylineText"));
             if (item.artistId != null) item.artist = artists(renderer.opt("longBylineText"));
             if (item.videoId != null && item.title != null) out.add(item);

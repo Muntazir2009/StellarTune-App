@@ -25,6 +25,7 @@ import com.newtube.mobile.player.AudioEffects;
 import com.newtube.mobile.player.RouteRecovery;
 import com.newtube.mobile.ui.meetune.CarMusic;
 import com.newtube.mobile.ui.meetune.MeeTune;
+import com.newtube.mobile.ui.meetune.MeeTuneEq;
 
 import java.net.SocketException;
 import java.net.SocketTimeoutException;
@@ -64,12 +65,18 @@ final class ClosedPlayback implements Player.Listener {
     private boolean mReleased;
 
     ClosedPlayback(Context context, Video video, List<Video> next, long positionMs, PlaybackParameters speed,
-                   boolean incognito) {
+                   boolean incognito, float volume) {
         mContext = context.getApplicationContext();
         this.incognito = incognito;
         mMusic = MeeTune.isMusic(video);
         player = CarMediaService.soundPlayer(mContext);
         AudioEffects.follow(mContext, player);
+        // STELLARTUNE(swipe fix): the volume the app's player had, not the new player's full one -
+        // a swiped-away app used to come back loud, as if the volume knob had been turned up.
+        player.setVolume(volume);
+        // The sink's processors (the StellarTune equalizer among them) copy the sound untouched
+        // unless a MeeTune song is marked playing; the app's player did that, and it went with it.
+        MeeTuneEq.setPlaying(mMusic);
         mVideos.add(video);
         player.setMediaItem(item(video), positionMs);
         player.setPlaybackParameters(speed);
@@ -88,6 +95,7 @@ final class ClosedPlayback implements Player.Listener {
 
     void release() {
         mReleased = true;
+        MeeTuneEq.setPlaying(false); // STELLARTUNE(swipe fix): nothing plays in the sink now
         SleepTimer.detach(player);
         mMain.removeCallbacksAndMessages(null);
         mWork.shutdownNow();

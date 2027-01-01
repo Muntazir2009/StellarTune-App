@@ -689,6 +689,34 @@ public class Media3PlayerInitializer {
         return player;
     }
 
+    /**
+     * STELLARTUNE(swipe fix): the sound-only player for playback that goes on after the app is
+     * swiped from Recents - and Android Auto's - built on the same audio sink as the app's own
+     * player. The StellarTune equalizer, Enhance, Spatial, Slowed and the volume leveling all run
+     * as processors in that sink, so they keep shaping the sound exactly as before the swipe
+     * (the old sound-only player had none of them: the music came back loud and unequalized).
+     */
+    public static ExoPlayer soundPlayer(Context context, int maxAudioBitrate,
+            @Nullable androidx.media3.exoplayer.source.MediaSource.Factory sources) {
+        DefaultTrackSelector selector = new DefaultTrackSelector(context);
+        selector.setParameters(selector.buildUponParameters()
+                .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                .setMaxAudioBitrate(maxAudioBitrate));
+        ExoPlayer.Builder builder = new ExoPlayer.Builder(context, new PrerollRenderersFactory(context, false, new BassSwap()))
+                .setTrackSelector(selector)
+                .setAudioAttributes(new AudioAttributes.Builder()
+                        .setUsage(C.USAGE_MEDIA)
+                        .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                        .build(), /* handleAudioFocus= */ true)
+                .setHandleAudioBecomingNoisy(true)
+                .setWakeMode(C.WAKE_MODE_NETWORK);
+        if (sources != null) {
+            builder.setMediaSourceFactory(sources);
+        }
+        return builder.build();
+    }
+
     /** MEETUNE(automix): the main player's bass knob. */
     public BassSwap getBassSwap() {
         return mBassSwap;

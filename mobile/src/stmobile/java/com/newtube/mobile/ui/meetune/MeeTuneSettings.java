@@ -64,7 +64,6 @@ final class MeeTuneSettings {
     static final int SOUND = 4;
     static final int PLAYBACK = 5;
     static final int STREAMING = 6;
-    static final int CANVAS = 7;
     static final int LIBRARY = 9;
     static final int DOWNLOADS = 10;
     static final int CAR = 11;
@@ -136,7 +135,6 @@ final class MeeTuneSettings {
             case PLAYBACK: return context.getString(R.string.meetune_set_playback);
             case LYRICS: return context.getString(R.string.meetune_lyrics);
             case STREAMING: return context.getString(R.string.meetune_set_stream);
-            case CANVAS: return context.getString(R.string.meetune_set_canvas);
             case LIBRARY: return context.getString(R.string.meetune_library);
             case DOWNLOADS: return context.getString(R.string.header_downloads);
             case CAR: return context.getString(R.string.meetune_set_car);
@@ -166,7 +164,6 @@ final class MeeTuneSettings {
             case PLAYBACK: playback(); break;
             case LYRICS: lyrics(); break;
             case STREAMING: streaming(); break;
-            case CANVAS: canvas(); break;
             case LIBRARY: library(); break;
             case DOWNLOADS: downloads(); break;
             case CAR: car(); break;
@@ -194,7 +191,6 @@ final class MeeTuneSettings {
         section(card, R.drawable.ic_meetune_play, PLAYBACK);
         section(card, R.drawable.ic_meetune_lyrics, LYRICS);
         section(card, R.drawable.ic_settings_quality, STREAMING);
-        section(card, R.drawable.ic_meetune_video, CANVAS);
 
         header(R.string.mobile_settings_group_app);
         card = card();
@@ -223,7 +219,6 @@ final class MeeTuneSettings {
             {PLAYBACK, SETTINGS, R.drawable.ic_meetune_play},
             {LYRICS, SETTINGS, R.drawable.ic_meetune_lyrics},
             {STREAMING, SETTINGS, R.drawable.ic_settings_quality},
-            {CANVAS, SETTINGS, R.drawable.ic_meetune_video},
             {CUSTOMIZE, SETTINGS, R.drawable.ic_settings_customize},
             {CUSTOMIZE_PLAYER, CUSTOMIZE, R.drawable.ic_meetune_play},
             {CUSTOMIZE_BRAND, CUSTOMIZE, R.drawable.ic_settings_font},
@@ -966,36 +961,10 @@ final class MeeTuneSettings {
         note(R.string.meetune_car_note);
     }
 
-    /** The player's canvas: its sources, and when music-video loops may be fetched (Spotify's is an add-on). */
+    /** The pulse's strength and the ambient's speed (the canvas page is gone with the canvas). */
     private void canvas() {
-        LinearLayout card = card();
-        tip(card, R.drawable.ic_meetune_album, getString(R.string.meetune_canvas_covers),
-                getString(R.string.meetune_canvas_covers_summary), MeeTuneCanvas.covers(mActivity), false,
-                v -> MeeTuneCanvas.setCovers(mActivity, !MeeTuneCanvas.covers(mActivity)));
-        card.addView(divider());
-        boolean loops = MeeTuneCanvas.videoLoops(mActivity);
-        tip(card, R.drawable.ic_meetune_video, getString(R.string.meetune_canvas_video),
-                getString(R.string.meetune_canvas_video_summary), loops, false, v -> {
-                    MeeTuneCanvas.setVideoLoops(mActivity, !loops);
-                    rebuild(); // its two rows below come and go with it
-                });
-        if (loops) {
-            card.addView(divider());
-            tip(card, R.drawable.ic_mobile_tune, getString(R.string.meetune_canvas_mobile),
-                    getString(R.string.meetune_canvas_mobile_summary), MeeTuneCanvas.loopsOnMobile(mActivity), false,
-                    v -> MeeTuneCanvas.setLoopsOnMobile(mActivity, !MeeTuneCanvas.loopsOnMobile(mActivity)));
-            card.addView(divider());
-            tip(card, R.drawable.ic_mobile_tune, getString(R.string.meetune_canvas_light),
-                    getString(R.string.meetune_canvas_light_summary), MeeTuneCanvas.lighter(mActivity), false,
-                    v -> MeeTuneCanvas.setLighter(mActivity, !MeeTuneCanvas.lighter(mActivity)));
-        }
-        card.addView(divider());
-        tip(card, R.drawable.ic_meetune_lyrics, getString(R.string.meetune_canvas_lyrics),
-                getString(R.string.meetune_canvas_lyrics_summary), MeeTuneCanvas.lyrics(mActivity), false,
-                v -> MeeTuneCanvas.setLyrics(mActivity, !MeeTuneCanvas.lyrics(mActivity)));
-        note(R.string.meetune_canvas_note);
         header(R.string.meetune_cust_effects);
-        card = card();
+        LinearLayout card = card();
         String[] strengths = {getString(R.string.meetune_pulse_soft), getString(R.string.meetune_pulse_medium),
                 getString(R.string.meetune_pulse_strong)};
         int strength = MeeTune.pulseStrength(mActivity);
@@ -1019,25 +988,9 @@ final class MeeTuneSettings {
                 getString(signedIn ? R.string.meetune_spotify_linked : R.string.meetune_spotify_not_linked), null, !signedIn, v -> {
                     if (signedIn) {
                         MeeTuneSpotify.signOut();
-                        MeeTuneCanvas.setSpotifyFirst(mActivity, false);
                         rebuild();
                     } else {
                         MeeTuneSpotify.signIn(mActivity, this::rebuild);
-                    }
-                });
-        card.addView(divider());
-        boolean spotifyOn = MeeTuneCanvas.spotifyFirst(mActivity) && signedIn;
-        tip(card, R.drawable.ic_meetune_video, getString(R.string.meetune_canvas_spotify),
-                getString(R.string.meetune_canvas_spotify_summary), spotifyOn, false, v -> {
-                    if (spotifyOn) {
-                        MeeTuneCanvas.setSpotifyFirst(mActivity, false);
-                    } else if (signedIn) {
-                        MeeTuneCanvas.setSpotifyFirst(mActivity, true);
-                    } else { // on once signed in; backed out of, the switch goes back off
-                        MeeTuneSpotify.signIn(mActivity, () -> {
-                            MeeTuneCanvas.setSpotifyFirst(mActivity, MeeTuneSpotify.signedIn());
-                            rebuild();
-                        });
                     }
                 });
         card.addView(divider());
@@ -2088,17 +2041,7 @@ final class MeeTuneSettings {
                     MeeTuneEq.setPerDevice(mActivity, !MeeTuneEq.isPerDevice(mActivity));
                     v.postDelayed(this::rebuild, 240); // once the switch has slid
                 });
-        card.addView(divider());
-        tip(card, R.drawable.ic_mobile_tune, getString(R.string.meetune_eq_system),
-                getString(R.string.meetune_eq_system_summary) + ". " + getString(R.string.meetune_eq_system_note), null, true, v -> {
-                    try {
-                        mActivity.startActivity(new Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL)
-                                .putExtra(AudioEffect.EXTRA_PACKAGE_NAME, mActivity.getPackageName())
-                                .putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC));
-                    } catch (RuntimeException e) {
-                        MobileSnackbar.show(mActivity, R.string.meetune_eq_system_none);
-                    }
-                });
+        // STELLARTUNE(system EQ removed): only StellarTune's own equalizer plays here now.
     }
 
     @Nullable private CompoundButton mPower;
