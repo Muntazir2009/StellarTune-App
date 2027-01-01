@@ -7,9 +7,10 @@
 # must use the same key or installed apps refuse the update.
 name: Release
 
+# STELLARTUNE(fork): MeeTube's tag-triggered signing build is off here (its secrets don't
+# exist in this repo); releases are published manually with pre-built APKs.
 on:
-  push:
-    tags: [ "v*" ]
+  workflow_dispatch:
 
 permissions:
   contents: write

@@ -1,6 +1,6 @@
-# Building MeeTube
+# Building StellarTune
 
-Requirements: JDK 17 and Android SDK 37 (the app runs on Android 7 / API 24 and later).
+Requirements: JDK 21 and Android SDK 37 (the app runs on Android 7 / API 24 and later).
 Point `local.properties` at your SDK (`sdk.dir=...`), and clone with submodules:
 
 ```bash
