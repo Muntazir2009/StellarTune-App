@@ -170,6 +170,10 @@ public final class MeeTunePlayerSkin {
     private final boolean mCard;
     /** Minimal: the cover full screen wide, plain icons with no glass, its own Player appearance options. */
     private final boolean mMinimal;
+    /** STELLARTUNE(styles): Signal - the Spotify-inspired look (Minimal's engine, its own tuned take). */
+    private final boolean mSignal;
+    /** STELLARTUNE(styles): Aurora - the YouTube Music-inspired look (the glass page, restyled). */
+    private final boolean mAurora;
     /** The Cover style (MeeTune.ART_*), and Minimal's Player theme (MeeTune.THEME_*). */
     private final int mArtStyle, mTheme;
     /** Minimal's 4:3 cover art: the full-screen cover taller than wide. */
@@ -280,6 +284,8 @@ public final class MeeTunePlayerSkin {
         mStyle = MeeTune.playerStyle(context);
         mLook = MeeTune.playerLook(context);
         mMinimal = mStyle == MeeTune.STYLE_MINIMAL || mStyle == MeeTune.STYLE_SIGNAL; // STELLARTUNE(styles): Signal, the Spotify-inspired look, is Minimal's engine with a tuned, knob-free look (MeeTune.minimal() forces its values)
+        mSignal = mStyle == MeeTune.STYLE_SIGNAL;
+        mAurora = mStyle == MeeTune.STYLE_AURORA;
         mGlacier = MeeTune.glacierPlayer(context);
         mGlastic = mStyle == MeeTune.STYLE_GLASTIC;
         mArtStyle = MeeTune.coverStyle(context);
@@ -371,7 +377,7 @@ public final class MeeTunePlayerSkin {
         if (mCard) {
             ((FadeImage) mArt).setFade(0f);
             mArtRest = 20 * mRoot.getResources().getDisplayMetrics().density;
-            if (!mMinimal && MeeTune.coverGlow(context)) {
+            if (!mMinimal && !mAurora && MeeTune.coverGlow(context)) { // STELLARTUNE(styles): Aurora's card sits clean on its wash
                 mCardGlow = new CardGlow(context);
                 ViewGroup source = (ViewGroup) mArt.getParent();
                 source.addView(mCardGlow, source.indexOfChild(mArt), new ViewGroup.LayoutParams(0, 0));
@@ -632,6 +638,9 @@ public final class MeeTunePlayerSkin {
         }
         if (mGlacier) applyGlacier();
         if (mMinimal) applyMinimal();
+        // STELLARTUNE(styles): the two tuned looks, on top of the engines they ride.
+        if (mSignal) applySignal();
+        if (mAurora) applyAurora();
     }
 
     /** The cover is a record now: one of the Vinyl cover styles, unless the song's own video plays in its place. */
@@ -1713,9 +1722,22 @@ public final class MeeTunePlayerSkin {
         Canvas canvas = new Canvas(small);
         canvas.drawColor(0xFF141414); // the player's own background: the melt needs both sides opaque
         art.draw(canvas);
-        if (mTheme == MeeTune.THEME_DEFAULT && !mVideoSong && mCanvasClip == null && !mLand) carryOn(art, canvas, w, h);
+        // STELLARTUNE(styles): Signal's page is near-black - no cover tiled down it (that look keeps
+        // a breath of the colour at the very top only, the scrim below).
+        if (mTheme == MeeTune.THEME_DEFAULT && !mVideoSong && mCanvasClip == null && !mLand
+                && mStyle != MeeTune.STYLE_SIGNAL) carryOn(art, canvas, w, h);
         art.setBounds(bounds);
         com.newtube.mobile.ui.common.SheetGlass.blur(small, 5);
+        // STELLARTUNE(styles): each tuned look holds its own darkness over the blurred cover.
+        if (mStyle == MeeTune.STYLE_SIGNAL) {
+            Paint scrim = new Paint();
+            scrim.setShader(new LinearGradient(0, 0, 0, h, 0x960E0E13, 0xF50E0E13, Shader.TileMode.CLAMP));
+            canvas.drawRect(0, 0, w, h, scrim);
+        } else if (mStyle == MeeTune.STYLE_AURORA) {
+            Paint scrim = new Paint();
+            scrim.setShader(new LinearGradient(0, 0, 0, h, 0x52000000, 0xB3000000, Shader.TileMode.CLAMP));
+            canvas.drawRect(0, 0, w, h, scrim);
+        }
         android.graphics.drawable.Drawable old = mBg.getDrawable();
         if (old instanceof android.graphics.drawable.TransitionDrawable) { // melt from the last, not a chain of melts
             old = ((android.graphics.drawable.TransitionDrawable) old).getDrawable(1);
@@ -3873,6 +3895,49 @@ public final class MeeTunePlayerSkin {
         }
     }
 
+    /**
+     * STELLARTUNE(styles): Signal - the Spotify-inspired look, on Minimal's plain engine. A near-black
+     * page with a breath of the cover's colour at the very top (the ambient melts it per song), a bold
+     * name over a grey artist, a slim capsule bar, and the one signature touch: play as a filled
+     * white disc with a black glyph, the skips plain white beside it. No glass, no glow anywhere.
+     */
+    private void applySignal() {
+        Context context = mRoot.getContext();
+        float dp = context.getResources().getDisplayMetrics().density;
+        mTitle.setTextSize(23);
+        mTitle.setTypeface(mTitle.getTypeface(), android.graphics.Typeface.BOLD);
+        mArtist.setTextSize(15);
+        mArtRest = 12 * dp; // the cover's quiet rounded corners, that look's own
+        GlowIcon play = mRoot.findViewById(R.id.meetune_player_play);
+        play.setWhiteDisc(true);
+        play.setPadding(Math.round(27 * dp), Math.round(27 * dp), Math.round(27 * dp), Math.round(27 * dp));
+        TextView elapsed = mRoot.findViewById(R.id.meetune_player_elapsed);
+        TextView remaining = mRoot.findViewById(R.id.meetune_player_remaining);
+        for (TextView time : new TextView[] {elapsed, remaining}) {
+            time.setTextSize(12);
+            time.setTextColor(0x99FFFFFF);
+        }
+    }
+
+    /**
+     * STELLARTUNE(styles): Aurora - the YouTube Music-inspired look. The cover's colours blurred and
+     * darkened hold the whole page behind a big rounded card cover, the name bold white over the grey
+     * artist, and the controls plain and white: no glass circles, no glow icons, a capsule bar.
+     */
+    private void applyAurora() {
+        Context context = mRoot.getContext();
+        float dp = context.getResources().getDisplayMetrics().density;
+        mTitle.setTextSize(22);
+        mTitle.setTypeface(mTitle.getTypeface(), android.graphics.Typeface.BOLD);
+        mArtRest = 16 * dp;
+        for (int id : new int[] {R.id.meetune_player_previous, R.id.meetune_player_play, R.id.meetune_player_next}) {
+            ((GlowIcon) mRoot.findViewById(id)).setPlain(true);
+        }
+        plainGlass(mControlsColumn); // the like and more circles too: plain icons on the wash
+        plainGlass(mRoot.findViewById(R.id.meetune_player_head));
+        ((GlowSeek) mSeek).setBar(GlowSeek.CAPSULE);
+    }
+
     /** Every glass under {@code view} without its glass: the icon or words alone. */
     private static void plainGlass(View view) {
         if (view instanceof GlassView) ((GlassView) view).setGlassShown(false);
@@ -5488,6 +5553,14 @@ public final class MeeTunePlayerSkin {
             invalidate();
         }
 
+        /** STELLARTUNE(styles): Signal's play - a filled white disc with a black glyph. */
+        private boolean mWhiteDisc;
+
+        public void setWhiteDisc(boolean disc) {
+            mWhiteDisc = disc;
+            invalidate();
+        }
+
         @Override
         protected void onDraw(Canvas canvas) {
             float cx = getWidth() / 2f;
@@ -5497,6 +5570,16 @@ public final class MeeTunePlayerSkin {
                 canvas.scale(1f, 1f / 0.6f, cx, cy); // the head's glow is flattened for a line: round again
                 mHead.draw(getContext(), canvas, cx, cy, Math.min(cx, cy), 0x66FFFFFF);
                 canvas.restoreToCount(save);
+            }
+            if (mWhiteDisc) {
+                android.graphics.Paint disc = new android.graphics.Paint(Paint.ANTI_ALIAS_FLAG);
+                disc.setColor(0xFFFFFFFF);
+                disc.setShadowLayer(4 * getResources().getDisplayMetrics().density, 0, 2 * getResources().getDisplayMetrics().density, 0x40000000);
+                canvas.drawCircle(cx, cy, Math.min(cx, cy) - 8 * getResources().getDisplayMetrics().density, disc);
+                setColorFilter(android.graphics.Color.BLACK, android.graphics.PorterDuff.Mode.SRC_IN);
+                super.onDraw(canvas);
+                clearColorFilter();
+                return;
             }
             if (mDash <= 0f || mDash >= 1f) {
                 super.onDraw(canvas);

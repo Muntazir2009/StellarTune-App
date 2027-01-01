@@ -40,7 +40,7 @@ import java.util.function.IntConsumer;
  * square and a hue slider whose thumbs carry the colour and grow while dragged, a grid of quick
  * picks, a hex field (type or paste), and one big Use colour button tinted with the pick.
  */
-final class ColorPickerSheet {
+public final class ColorPickerSheet {
     /** Quick picks: a spread around the wheel, then softer and deeper ones. */
     private static final int[] SWATCHES = {
             0xFFFF3B30, 0xFFFF6B00, 0xFFFFB800, 0xFFFFE600, 0xFF9BE15D, 0xFF00C853, 0xFF00BFA5, 0xFF00B8D4,
@@ -49,11 +49,11 @@ final class ColorPickerSheet {
     private ColorPickerSheet() {
     }
 
-    static void show(Context context, int initial, IntConsumer onPick) {
+    public static void show(Context context, int initial, IntConsumer onPick) {
         show(context, context.getString(R.string.mobile_accent_custom_title), initial, onPick);
     }
 
-    static void show(Context context, CharSequence heading, int initial, IntConsumer onPick) {
+    public static void show(Context context, CharSequence heading, int initial, IntConsumer onPick) {
         BottomSheetDialog sheet = com.newtube.mobile.ui.common.Haptics.watch(new BottomSheetDialog(context)); // MEETUBE(glass): frosted
         Context c = sheet.getContext();
         float dp = c.getResources().getDisplayMetrics().density;

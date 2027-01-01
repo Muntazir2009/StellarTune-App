@@ -76,6 +76,10 @@ final class MeeTuneSettings {
     static final int CUSTOMIZE_HOME = 16;
     static final int CUSTOMIZE_EFFECTS = 17;
     static final int LYRICS = 18;
+    /** STELLARTUNE(themes): the music app's own theme picker - the colours and the page's artwork. */
+    static final int THEME = 19;
+    /** STELLARTUNE(about): name, version, credits, licences, the repo - and Check playback. */
+    static final int ABOUT = 20;
 
     interface Host {
         /** Pushes the page {@code which}. */
@@ -142,6 +146,8 @@ final class MeeTuneSettings {
             case CUSTOMIZE_BRAND: return context.getString(R.string.meetune_cust_brand);
             case CUSTOMIZE_HOME: return context.getString(R.string.meetune_cust_home);
             case CUSTOMIZE_EFFECTS: return context.getString(R.string.meetune_cust_effects);
+            case THEME: return context.getString(R.string.settings_themes);
+            case ABOUT: return context.getString(R.string.mobile_settings_about);
             default: return context.getString(R.string.meetune_settings);
         }
     }
@@ -170,6 +176,8 @@ final class MeeTuneSettings {
             case CUSTOMIZE_BRAND: customizeBrand(); break;
             case CUSTOMIZE_HOME: customizeHome(); break;
             case CUSTOMIZE_EFFECTS: customizeEffects(); break;
+            case THEME: themePage(); break;
+            case ABOUT: aboutPage(); break;
             default: settings(); break;
         }
     }
@@ -198,6 +206,7 @@ final class MeeTuneSettings {
         card = card();
         section(card, R.drawable.ic_mobile_car, CAR);
         section(card, R.drawable.ic_meetune_addon, ADD_ONS);
+        section(card, R.drawable.ic_settings_about, ABOUT);
 
         if (sQuery != null) { // back from a result: the others are still there
             search.setText(sQuery);
@@ -220,11 +229,13 @@ final class MeeTuneSettings {
             {CUSTOMIZE_BRAND, CUSTOMIZE, R.drawable.ic_settings_font},
             {CUSTOMIZE_HOME, CUSTOMIZE, R.drawable.ic_nav_home_outline},
             {CUSTOMIZE_EFFECTS, CUSTOMIZE, R.drawable.ic_effects_sparkle},
+            {THEME, CUSTOMIZE, R.drawable.ic_player_colors},
             {WIDGETS, CUSTOMIZE, R.drawable.ic_settings_customize},
             {LIBRARY, SETTINGS, R.drawable.ic_meetune_library},
             {DOWNLOADS, SETTINGS, R.drawable.ic_nav_downloads_outline},
             {CAR, SETTINGS, R.drawable.ic_mobile_car},
             {ADD_ONS, SETTINGS, R.drawable.ic_meetune_addon},
+            {ABOUT, SETTINGS, R.drawable.ic_settings_about},
     };
     /** One use each: what was searched, for coming back from a result, and the row the page now opening points at. */
     @Nullable private static String sQuery;
@@ -239,7 +250,7 @@ final class MeeTuneSettings {
     /** What the empty field suggests: the settings people look for most, and ones easy to miss. */
     private static final int[] SUGGESTED = {R.string.meetune_eq, R.string.meetune_spatial_and_8d, R.string.meetune_crossfade,
             R.string.mobile_settings_smart_offline, R.string.meetune_stream_wifi, R.string.meetune_local_folders,
-            R.string.meetune_player_style};
+            R.string.meetune_player_style, R.string.settings_themes};
     /** The pinned search pill's height with the gap under it, dp. */
     static final int SEARCH_ROOM = 60;
 
@@ -1032,11 +1043,8 @@ final class MeeTuneSettings {
         card.addView(divider());
         tip(card, R.drawable.ic_player_queue, getString(R.string.meetune_spotify_import),
                 getString(R.string.meetune_spotify_import_summary), null, true, v -> MeeTuneLibrary.importSpotify(mActivity));
-        card = card();
-        // MEETUNE(discord): the same Settings page as MeeTube's; songs show as "Listening to MeeTune".
-        tip(card, R.drawable.ic_meetune_addon, getString(R.string.discord_status), getString(R.string.discord_show_music_summary),
-                null, true, v -> mActivity.startActivity(com.newtube.mobile.ui.settings.MobileSettingsActivity.intent(mActivity,
-                        com.newtube.mobile.ui.settings.SettingsPages.DISCORD)));
+        // STELLARTUNE(trim): Discord status went with the rest of Discord (it opened MeeTube's own
+        // settings page, which the music app no longer reaches).
         note(R.string.meetune_addons_note);
         sources();
     }
@@ -1447,6 +1455,7 @@ final class MeeTuneSettings {
      */
     private void customize() {
         LinearLayout card = card();
+        topic(card, R.drawable.ic_player_colors, THEME, R.string.meetune_theme_summary);
         topic(card, R.drawable.ic_meetune_play, CUSTOMIZE_PLAYER, R.string.meetune_cust_player_summary);
         topic(card, R.drawable.ic_settings_font, CUSTOMIZE_BRAND, R.string.meetune_cust_brand_summary);
         topic(card, R.drawable.ic_nav_home_outline, CUSTOMIZE_HOME, R.string.meetune_cust_home_summary);
@@ -1625,6 +1634,262 @@ final class MeeTuneSettings {
                             !com.newtube.mobile.ui.common.HighRefresh.isEnabled(mActivity));
                     com.newtube.mobile.ui.common.HighRefresh.apply(mActivity);
                 }), () -> com.newtube.mobile.ui.common.HighRefresh.isEnabled(mActivity));
+
+        // STELLARTUNE(customize): how deep the frost behind the glass runs.
+        int[] strengths = {4, 8, 14};
+        String[] labels = {getString(R.string.stellartune_blur_light), getString(R.string.stellartune_blur_normal),
+                getString(R.string.stellartune_blur_strong)};
+        int[] at = {1};
+        for (int i = 0; i < strengths.length; i++) {
+            if (com.newtube.mobile.ui.common.Glass.blurStrength(mActivity) == strengths[i]) at[0] = i;
+        }
+        row(card, 0, getString(R.string.stellartune_blur_strength), labels[at[0]], null, true,
+                v -> choose(getString(R.string.stellartune_blur_strength), labels, null, at[0],
+                        choice -> {
+                            com.newtube.mobile.ui.common.Glass.setBlurStrength(mActivity, strengths[choice]);
+                            at[0] = choice;
+                            rebuild();
+                        }));
+    }
+
+    /**
+     * STELLARTUNE(themes): the music app's own theme picker - the screens' colours and artwork,
+     * picked as swatches (a tap takes a theme live, the screens repaint under this page), the parts
+     * of the one on screen edited under them, and the opening animation from here too.
+     */
+    private void themePage() {
+        com.newtube.mobile.ui.common.Look now = com.newtube.mobile.ui.common.Look.current(mActivity);
+        java.util.List<com.newtube.mobile.ui.common.Look> mine = com.newtube.mobile.ui.common.Look.mine(mActivity);
+        if (!mine.isEmpty()) lookStrip(R.string.mobile_look_mine, mine);
+        lookStrip(R.string.mobile_theme_dark, com.newtube.mobile.ui.common.Look.builtIn(true));
+        lookStrip(R.string.mobile_theme_light, com.newtube.mobile.ui.common.Look.builtIn(false));
+        if (com.newtube.mobile.ui.common.Look.canMove(mActivity)) {
+            LinearLayout card = card();
+            row(card, 0, getString(R.string.mobile_settings_home_effect), getString(R.string.meetune_theme_motion_summary),
+                    com.newtube.mobile.ui.common.Look.isMoving(mActivity), false,
+                    v -> com.newtube.mobile.ui.common.Look.setMoving(mActivity,
+                            !com.newtube.mobile.ui.common.Look.isMoving(mActivity)));
+        }
+        header(R.string.mobile_look_make);
+        LinearLayout card = card();
+        lookColour(card, R.string.mobile_look_page, com.newtube.mobile.ui.common.Look.PAGE);
+        lookColour(card, R.string.mobile_look_cards, com.newtube.mobile.ui.common.Look.CARDS);
+        lookColour(card, R.string.mobile_settings_player_pills_text, com.newtube.mobile.ui.common.Look.TEXT);
+        lookColour(card, R.string.mobile_settings_accent, com.newtube.mobile.ui.common.Look.ACCENT);
+        java.util.List<String> patternNames = new ArrayList<>();
+        java.util.List<Integer> patternValues = new ArrayList<>();
+        for (int[] plain : new int[][] {{R.string.mobile_settings_auto_none, com.newtube.mobile.ui.common.Look.NONE},
+                {R.string.mobile_look_glow, com.newtube.mobile.ui.common.Look.GLOW},
+                {R.string.mobile_accent_sunset, com.newtube.mobile.ui.common.Look.SUNSET},
+                {R.string.mobile_look_lines, com.newtube.mobile.ui.common.Look.LINES},
+                {R.string.mobile_look_dots, com.newtube.mobile.ui.common.Look.DOTS},
+                {R.string.mobile_settings_video_layout_grid, com.newtube.mobile.ui.common.Look.GRID}}) {
+            patternNames.add(getString(plain[0]));
+            patternValues.add(plain[1]);
+        }
+        for (com.newtube.mobile.ui.common.Look look : com.newtube.mobile.ui.common.Look.builtIn(true)) {
+            if (look.hasScene()) {
+                patternNames.add(look.name(mActivity).toString());
+                patternValues.add(look.pattern);
+            }
+        }
+        int[] at = {0};
+        int on = com.newtube.mobile.ui.common.Look.current(mActivity).pattern;
+        for (int i = 0; i < patternValues.size(); i++) {
+            if (patternValues.get(i) == on) at[0] = i;
+        }
+        String[] names = patternNames.toArray(new String[0]);
+        row(card, R.drawable.ic_player_colors, getString(R.string.mobile_look_pattern), patternNames.get(at[0]), null, true,
+                v -> choose(getString(R.string.mobile_look_pattern), names, null, at[0], choice -> {
+                    com.newtube.mobile.ui.common.Look.edit(mActivity, com.newtube.mobile.ui.common.Look.PATTERN, patternValues.get(choice));
+                    rebuild();
+                }));
+        if (now.isCustom()) {
+            row(card, R.drawable.ic_about_star, getString(R.string.mobile_look_save), null, null, true, v ->
+                    com.liskovsoft.smartyoutubetv2.common.utils.SimpleEditDialog.show(mActivity,
+                            getString(R.string.mobile_look_save), getString(R.string.profile_name), "", name -> {
+                                if (name == null || name.trim().isEmpty()) {
+                                    return false;
+                                }
+                                com.newtube.mobile.ui.common.Look.save(mActivity, name.trim());
+                                rebuild();
+                                return true;
+                            }));
+        } else if (now.isSaved()) {
+            row(card, R.drawable.ic_meetune_delete, getString(R.string.meetune_delete), now.name(mActivity).toString(), null, true, v -> {
+                com.newtube.mobile.ui.common.Look.delete(mActivity, now);
+                rebuild();
+            });
+        }
+        header(R.string.mobile_settings_launch_animation);
+        card = card();
+        int[] styles = {com.newtube.mobile.ui.common.LaunchSplash.STELLAR, com.newtube.mobile.ui.common.LaunchSplash.GLASS_TILE,
+                com.newtube.mobile.ui.common.LaunchSplash.GLASS_SHADOW, com.newtube.mobile.ui.common.LaunchSplash.TRACE,
+                com.newtube.mobile.ui.common.LaunchSplash.PILL, com.newtube.mobile.ui.common.LaunchSplash.RIPPLE,
+                com.newtube.mobile.ui.common.LaunchSplash.OFF, com.newtube.mobile.ui.common.LaunchSplash.ORIGINAL};
+        String[] styleNames = {getString(R.string.mobile_launch_stellar), getString(R.string.mobile_launch_glass_tile),
+                getString(R.string.mobile_launch_glass_shadow), getString(R.string.mobile_launch_trace),
+                getString(R.string.mobile_launch_pill), getString(R.string.mobile_launch_ripple),
+                getString(R.string.mobile_launch_off), getString(R.string.video_colors_original)};
+        int[] styleAt = {0};
+        int style = com.newtube.mobile.ui.common.LaunchSplash.style(mActivity);
+        for (int i = 0; i < styles.length; i++) if (styles[i] == style) styleAt[0] = i;
+        row(card, R.drawable.ic_meetune_play, getString(R.string.mobile_settings_launch_animation), styleNames[styleAt[0]], null, true,
+                v -> choose(getString(R.string.mobile_settings_launch_animation), styleNames, null, styleAt[0], choice -> {
+                    com.newtube.mobile.ui.common.LaunchSplash.setStyle(mActivity, styles[choice]);
+                    rebuild();
+                }));
+    }
+
+    /** One sideways strip of theme swatches under a header; {@code now} carries the check. */
+    private void lookStrip(int headerText, java.util.List<com.newtube.mobile.ui.common.Look> looks) {
+        header(headerText);
+        android.widget.HorizontalScrollView scroll = new android.widget.HorizontalScrollView(mActivity);
+        scroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout strip = new LinearLayout(mActivity);
+        strip.setOrientation(LinearLayout.HORIZONTAL);
+        strip.setPadding(dp(16), dp(6), dp(16), dp(8));
+        scroll.addView(strip);
+        String on = com.newtube.mobile.ui.common.Look.current(mActivity).id;
+        for (com.newtube.mobile.ui.common.Look look : looks) strip.addView(lookSwatch(look, look.id.equals(on)));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        mRoot.addView(scroll, params);
+    }
+
+    /** A theme's swatch: its page, a card, its ink, its accent - the name under it, a check on it when it is on. */
+    private View lookSwatch(final com.newtube.mobile.ui.common.Look look, boolean picked) {
+        FrameLayout frame = new FrameLayout(mActivity);
+        LookSwatch art = new LookSwatch(mActivity, look);
+        frame.addView(art, new FrameLayout.LayoutParams(dp(72), dp(100)));
+        android.widget.ImageView check = new android.widget.ImageView(mActivity);
+        check.setImageResource(R.drawable.ic_mobile_check);
+        check.setImageTintList(android.content.res.ColorStateList.valueOf(0xFFFFFFFF));
+        check.setPadding(dp(3), dp(3), dp(3), dp(3));
+        android.graphics.drawable.GradientDrawable badge = new android.graphics.drawable.GradientDrawable();
+        badge.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        badge.setColor(look.accent);
+        check.setBackground(badge);
+        FrameLayout.LayoutParams checkParams = new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.TOP | Gravity.END);
+        frame.addView(check, checkParams);
+        check.setVisibility(picked ? View.VISIBLE : View.INVISIBLE);
+        LinearLayout tile = new LinearLayout(mActivity);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setGravity(Gravity.CENTER_HORIZONTAL);
+        tile.addView(frame);
+        TextView name = text(12, R.color.mobile_color_on_surface);
+        name.setText(look.name(mActivity));
+        name.setGravity(Gravity.CENTER_HORIZONTAL);
+        name.setMaxLines(2);
+        LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        nameParams.topMargin = dp(6);
+        tile.addView(name, nameParams);
+        LinearLayout.LayoutParams tileParams = new LinearLayout.LayoutParams(dp(78), ViewGroup.LayoutParams.WRAP_CONTENT);
+        tileParams.setMarginEnd(dp(10));
+        tile.setLayoutParams(tileParams);
+        tile.setOnClickListener(v -> {
+            Haptics.click(v);
+            com.newtube.mobile.ui.common.Look.set(mActivity, look);
+            rebuild();
+        });
+        if (look.isSaved()) { // a made-and-saved theme: hold to let it go
+            tile.setOnLongClickListener(v -> {
+                Haptics.tick(v);
+                new com.google.android.material.dialog.MaterialAlertDialogBuilder(mActivity,
+                        com.liskovsoft.smartyoutubetv2.tv.R.style.MobileAlertDialog)
+                        .setTitle(R.string.meetune_delete)
+                        .setMessage(look.name(mActivity))
+                        .setPositiveButton(R.string.meetune_delete, (d, w) -> {
+                            com.newtube.mobile.ui.common.Look.delete(mActivity, look);
+                            rebuild();
+                        })
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .show();
+                return true;
+            });
+        }
+        return tile;
+    }
+
+    /** The swatch's own picture: the theme's page with a card, two lines of ink and the accent dot. */
+    private static final class LookSwatch extends View {
+        private final com.newtube.mobile.ui.common.Look mLook;
+        private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        LookSwatch(Context context, com.newtube.mobile.ui.common.Look look) {
+            super(context);
+            mLook = look;
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            float w = getWidth(), h = getHeight(), r = w * 0.18f;
+            mPaint.setColor(mLook.page);
+            canvas.drawRoundRect(0, 0, w, h, r, r, mPaint);
+            mPaint.setColor(mLook.cards);
+            canvas.drawRoundRect(w * 0.12f, h * 0.12f, w * 0.88f, h * 0.52f, r * 0.6f, r * 0.6f, mPaint);
+            mPaint.setColor(mLook.text);
+            canvas.drawRoundRect(w * 0.12f, h * 0.62f, w * 0.66f, h * 0.66f, r * 0.2f, r * 0.2f, mPaint);
+            canvas.drawRoundRect(w * 0.12f, h * 0.72f, w * 0.48f, h * 0.76f, r * 0.2f, r * 0.2f, mPaint);
+            mPaint.setColor(mLook.accent);
+            canvas.drawCircle(w * 0.74f, h * 0.84f, w * 0.07f, mPaint);
+        }
+    }
+
+    /** One part of the theme on screen, as a colour: the picker's pick makes it the custom one. */
+    private void lookColour(LinearLayout card, int label, int part) {
+        row(card, 0, getString(label), null, null, true, v ->
+                com.newtube.mobile.ui.settings.ColorPickerSheet.show(mActivity, getString(label),
+                        com.newtube.mobile.ui.common.Look.current(mActivity).part(part), colour -> {
+                            com.newtube.mobile.ui.common.Look.edit(mActivity, part, colour);
+                            rebuild();
+                        }));
+    }
+
+    /**
+     * STELLARTUNE(about): the music app's own About - what this is, the playback check, the lineage
+     * and the licences, this app's repository, and the third-party notices shipped inside it.
+     */
+    private void aboutPage() {
+        header(R.string.mobile_about_creator);
+        LinearLayout card = card();
+        row(card, R.drawable.ic_mobile_update, getString(R.string.mobile_settings_version),
+                getString(R.string.app_name) + " "
+                        + com.liskovsoft.sharedutils.helpers.AppInfoHelpers.getAppVersionName(mActivity),
+                null, false, v -> { });
+        row(card, R.drawable.ic_settings_storage, getString(R.string.stellartune_diag),
+                getString(R.string.stellartune_diag_summary), null, true,
+                v -> com.newtube.mobile.ui.settings.DiagnosticRun.start(mActivity));
+        card = card();
+        row(card, R.drawable.ic_about_code, getString(R.string.about_source_code),
+                getString(R.string.about_source_code_url).replace("https://", ""), null, true,
+                v -> mActivity.startActivity(new Intent(android.content.Intent.ACTION_VIEW,
+                        android.net.Uri.parse(getString(R.string.about_source_code_url)))));
+        row(card, R.drawable.ic_about_gavel, getString(R.string.about_license),
+                getString(R.string.about_license_name), null, true,
+                v -> mActivity.startActivity(new Intent(android.content.Intent.ACTION_VIEW,
+                        android.net.Uri.parse(getString(R.string.about_license_url)))));
+        row(card, R.drawable.ic_about_star, getString(R.string.stellartune_about_notices),
+                getString(R.string.stellartune_about_notices_summary), null, true, v -> showNotices());
+        note(R.string.stellartune_about_lineage);
+    }
+
+    /** The third-party notices, shipped in the APK as a raw resource, in a dialog. */
+    private void showNotices() {
+        StringBuilder text = new StringBuilder();
+        try (java.util.Scanner scanner = new java.util.Scanner(
+                mActivity.getResources().openRawResource(R.raw.third_party_notices)).useDelimiter("\\A")) {
+            text.append(scanner.hasNext() ? scanner.next() : "");
+        } catch (Exception e) {
+            text.append(getString(R.string.stellartune_about_notices_summary));
+        }
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(mActivity,
+                com.liskovsoft.smartyoutubetv2.tv.R.style.MobileAlertDialog)
+                .setTitle(R.string.stellartune_about_notices)
+                .setMessage(text.toString().trim())
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
     }
 
     /**
@@ -3029,8 +3294,11 @@ final class MeeTuneSettings {
             canvas.drawRoundRect(mRect, 2 * u, 2 * u, mPaint);
             canvas.drawCircle(48 * u, y, 2.2f * u, mPaint);
             y += 26 * u;
-            fill(0xFFFFFFFF); // the plain white controls
-            play(canvas, 50 * u, y, 7 * u);
+            fill(0xFFFFFFFF); // play as the filled white disc, the skips plain white beside it
+            canvas.drawCircle(50 * u, y, 8.5f * u, mPaint);
+            fill(0xFF0E0E13);
+            play(canvas, 50 * u, y, 3.4f * u);
+            fill(0xFFFFFFFF);
             skip(canvas, 20 * u, y, 3.8f * u, -1);
             skip(canvas, 80 * u, y, 3.8f * u, 1);
             y = h - 14 * u;

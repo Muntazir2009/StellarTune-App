@@ -2031,10 +2031,12 @@ public final class MeeTune {
     /** The cover's ART_*, each player style its own: the Glacier styles start as a card ("glacier_card" was their switch before), the others edge to edge. */
     public static int coverStyle(Context context) {
         SharedPreferences prefs = prefs(context);
-        // Aurora (YouTube Music-inspired) starts as the rounded cover over its blurred colours.
-        boolean card = playerStyle(context) == STYLE_AURORA
+        // Aurora (YouTube Music-inspired) starts as the rounded cover over its blurred colours;
+        // Signal (Spotify-inspired) as the rounded cover on its near-black page.
+        int style = playerStyle(context);
+        boolean card = style == STYLE_AURORA || style == STYLE_SIGNAL
                 || glacierPlayer(context) && prefs.getBoolean("glacier_card", true);
-        return prefs.getInt("cover_style_" + playerStyle(context), card ? ART_CARD : ART_IMMERSIVE);
+        return prefs.getInt("cover_style_" + style, card ? ART_CARD : ART_IMMERSIVE);
     }
 
     static void setCoverStyle(Context context, int art) {
