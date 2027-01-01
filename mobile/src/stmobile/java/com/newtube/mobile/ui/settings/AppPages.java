@@ -1105,6 +1105,17 @@ public final class AppPages {
                 () -> com.newtube.mobile.ui.common.Glass.isBlur(context),
                 on -> com.newtube.mobile.ui.common.Glass.setBlur(context, on)).needsRestart(), Tiles.FX_FROST)
                 .enabledWhen(() -> !com.newtube.mobile.ui.common.Glass.isSolid()));
+        // STELLARTUNE(customize): the frost's strength - how deep the blur behind the glass runs.
+        rows.add(SettingsRow.<Integer>choice(context.getString(R.string.stellartune_blur_strength))
+                .option(context.getString(R.string.stellartune_blur_light),
+                        context.getString(R.string.stellartune_blur_light_summary), 4)
+                .option(context.getString(R.string.stellartune_blur_normal),
+                        context.getString(R.string.stellartune_blur_normal_summary), 8)
+                .option(context.getString(R.string.stellartune_blur_strong),
+                        context.getString(R.string.stellartune_blur_strong_summary), 14)
+                .bind(() -> (int) com.newtube.mobile.ui.common.Glass.blurStrength(context),
+                        dp -> com.newtube.mobile.ui.common.Glass.setBlurStrength(context, dp))
+                .needsRestart());
         // MEETUBE(glass): the lens shader runs every frame something scrolls under the glass.
         rows.add(Tiles.toggle(SettingsRow.toggle(context.getString(R.string.mobile_settings_liquid_glass),
                 context.getString(R.string.mobile_settings_liquid_glass_summary),

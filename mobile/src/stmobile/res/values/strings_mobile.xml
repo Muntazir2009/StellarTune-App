@@ -850,6 +850,17 @@
     <string name="mobile_report_no_browser">No browser to open GitHub</string>
     <string name="mobile_about_creator">About</string>
     <string name="stellartune_about_lineage">StellarTune is built on MeeTube, NewTube and SmartTube - free software under the GPLv3. Thanks to their authors and everyone who contributed along the way.</string>
+    <string name="stellartune_about_credits">Credits</string>
+    <string name="stellartune_about_licenses">Licences</string>
+    <string name="stellartune_about_notices">Third-party notices</string>
+    <string name="stellartune_about_notices_summary">The software and data this app builds on</string>
+    <string name="stellartune_blur_strength">Glass blur strength</string>
+    <string name="stellartune_blur_light">Light</string>
+    <string name="stellartune_blur_light_summary">A thin frost - the page shows through softly</string>
+    <string name="stellartune_blur_normal">Normal</string>
+    <string name="stellartune_blur_normal_summary">The app\'s own depth, 8dp</string>
+    <string name="stellartune_blur_strong">Strong</string>
+    <string name="stellartune_blur_strong_summary">A deep frost - the page behind is fully soft</string>
     <string name="mobile_about_coffee_note"><![CDATA[<font color="#FF5F56">●</font> <font color="#FFBD2E">●</font> <font color="#27C93F">●</font><br><br><font color="#4ADE80">$</font> meetube --thank-you<br><font color="#E6EDF3">&#160;&#160;ads: 0 | sponsors: skipped</font><br><font color="#8B949E">// built at 3am on pure caffeine<br>// refill? totally optional :)</font>]]></string>
     <string name="mobile_about_coffee_cta" translatable="false">sudo brew coffee</string>
     <string name="mobile_stats_today">Today</string>

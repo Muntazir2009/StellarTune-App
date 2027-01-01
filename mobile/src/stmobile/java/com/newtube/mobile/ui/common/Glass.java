@@ -53,6 +53,16 @@ public final class Glass {
         context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).edit().putBoolean(KEY_BLUR, on).apply();
     }
 
+    /** STELLARTUNE(customize): the frost's strength in dp - Light 4, Normal 8 (the app's own
+     * default), Strong 14. A bar may still ask for its own ({@code setBlur}). Takes a restart. */
+    public static float blurStrength(android.content.Context context) {
+        return context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).getInt("blur_strength", 8);
+    }
+
+    public static void setBlurStrength(android.content.Context context, int dp) {
+        context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).edit().putInt("blur_strength", dp).apply();
+    }
+
     static void applyTo(android.content.res.Resources.Theme theme) {
         if (sSolid) {
             theme.applyStyle(com.liskovsoft.smartyoutubetv2.tv.R.style.ThemeOverlay_MeeTube_Solid, true);

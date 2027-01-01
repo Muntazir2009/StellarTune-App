@@ -191,7 +191,7 @@ public class GlassView extends FrameLayout {
     @Nullable private GlassSource mSource;
     /** Sits on glass already (glassOnGlass): its tint is drawn as given, see-through. */
     private boolean mOnGlass;
-    private float mBlurDp = BLUR_DP;
+    private float mBlurDp = BLUR_DP; // STELLARTUNE(customize): the user's blur strength, applied in the constructor
     /** The size the backdrop is blurred at, 1/this; 0: {@link #downscale} picks it from the blur. */
     private int mScale;
     /** The widest it grows (glassMaxWidth), 0: no limit. */
@@ -249,6 +249,7 @@ public class GlassView extends FrameLayout {
         mFadeBottom = a.getDimensionPixelSize(R.styleable.GlassView_glassFadeBottom, 0);
         mTintOnly = a.getBoolean(R.styleable.GlassView_glassTopBar, false) && NavLens.lowEnd(context);
         a.recycle();
+        mBlurDp = Glass.blurStrength(context); // STELLARTUNE(customize): the frost's strength, as picked
         mFadePaint.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN));
 
         setWillNotDraw(false);

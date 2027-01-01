@@ -141,6 +141,11 @@ public final class SettingsPages {
                 return PlayerPages.advanced(context);
             case ABOUT:
                 return about(context);
+            // STELLARTUNE(about): the people behind the base projects, live from GitHub.
+            case ABOUT_CONTRIBUTORS:
+                return AboutPeople.contributors(context);
+            case ABOUT_REPORTERS:
+                return AboutPeople.reporters(context);
             case ROOT:
             default:
                 return root(context);
@@ -229,15 +234,44 @@ public final class SettingsPages {
                 page -> DiagnosticRun.start(page.requireActivity()))));
 
         rows.add(SettingsRow.divider());
-        // STELLARTUNE(credits): the base projects this app stands on.
+        // STELLARTUNE(about): Credits - the lineage, then the people who built the base this stands on.
+        rows.add(SettingsRow.header(context.getString(R.string.stellartune_about_credits)));
         rows.add(SettingsRow.note(context.getString(R.string.stellartune_about_lineage)));
+        rows.add(icon(R.drawable.ic_about_groups, SettingsRow.page(context.getString(R.string.mobile_about_contributors),
+                null, ABOUT_CONTRIBUTORS)));
+        rows.add(icon(R.drawable.ic_about_groups, SettingsRow.page(context.getString(R.string.mobile_about_reporters),
+                null, ABOUT_REPORTERS)));
+
+        rows.add(SettingsRow.divider());
+        // STELLARTUNE(about): Licences and the repo - this app's own source, the GPL text, and the
+        // third-party notices this repository keeps, shipped in the APK and read here.
+        rows.add(SettingsRow.header(context.getString(R.string.stellartune_about_licenses)));
         rows.add(icon(R.drawable.ic_about_code, SettingsRow.action(context.getString(R.string.about_source_code),
                 context.getString(R.string.about_source_code_url).replace("https://", ""),
                 page -> Utils.openLinkExt(page.requireContext(), context.getString(R.string.about_source_code_url)))));
         rows.add(icon(R.drawable.ic_about_gavel, SettingsRow.action(context.getString(R.string.about_license),
                 context.getString(R.string.about_license_name),
                 page -> Utils.openLinkExt(page.requireContext(), context.getString(R.string.about_license_url)))));
+        rows.add(icon(R.drawable.ic_about_star, SettingsRow.action(context.getString(R.string.stellartune_about_notices),
+                context.getString(R.string.stellartune_about_notices_summary),
+                page -> notices(page.requireActivity()))));
         return new Page(context.getString(R.string.about_app, context.getString(R.string.app_name)), rows);
+    }
+
+    /** STELLARTUNE(about): the third-party notices, shipped in the APK as a raw resource. */
+    private static void notices(android.app.Activity activity) {
+        StringBuilder text = new StringBuilder();
+        try (java.util.Scanner scanner = new java.util.Scanner(
+                activity.getResources().openRawResource(R.raw.third_party_notices)).useDelimiter("\\A")) {
+            text.append(scanner.hasNext() ? scanner.next() : "");
+        } catch (Exception e) {
+            text.append(activity.getString(R.string.stellartune_about_notices_summary));
+        }
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(activity, R.style.MobileAlertDialog)
+                .setTitle(R.string.stellartune_about_notices)
+                .setMessage(text.toString().trim())
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
     }
 
     /** MEETUBE(about): an About row's icon, in the same glass bead as the top level's. */

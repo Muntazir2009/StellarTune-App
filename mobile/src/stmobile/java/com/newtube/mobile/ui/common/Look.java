@@ -80,6 +80,8 @@ public final class Look {
             new Look("aurora", "Aurora", 0x070F26, 0x142447, 0xEDF6FF, 0x3BE0A0, Scene.AURORA),
             new Look("crimsonsnow", "Crimson Snow", 0x141416, 0x242428, 0xF6F3F2, 0xFF5A66, Scene.TORII),
             new Look("velvet", "Velvet", 0x1A0507, 0x33100F, 0xF9EEDC, 0xE8B04B, Scene.CINEMA), // the TV's too
+            // STELLARTUNE(themes): the dark manga/anime theme - ink night, print moon, hanko red.
+            new Look("manganight", "Manga Night", 0x0B0E1A, 0x161B2E, 0xF2F4FA, 0xF2303F, Scene.MANGA_NIGHT),
 
             LIGHT,
             new Look("blossom", "Blossom", 0xFFF1F4, 0xFFE0E8, 0x3A1626, 0xC2245C, Scene.BLOSSOM),

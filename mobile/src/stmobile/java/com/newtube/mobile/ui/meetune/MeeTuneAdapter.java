@@ -125,13 +125,19 @@ final class MeeTuneAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
         if (old > 1) notifyItemRangeChanged(1, old - 1, "more"); // with a payload: no cross-fade
     }
 
-    /** Hairlines between a list's songs, from under their titles. */
+    /**
+     * STELLARTUNE(dividers): a clear hairline between the rows of every list - under a song, from
+     * under its own text, and under a whole row for the rest. A section's own TITLE or the page's
+     * HEADER never gets one above it: the name belongs to what follows it. The colour is the
+     * theme's muted ink, so it reads on every theme's page.
+     */
     RecyclerView.ItemDecoration dividers(Context context) {
         android.graphics.Paint paint = new android.graphics.Paint();
         paint.setColor(androidx.core.content.ContextCompat.getColor(context, R.color.mobile_color_on_surface_secondary));
-        paint.setAlpha(0x2E);
-        paint.setStrokeWidth(Math.max(1, dp(context, 1) / 2));
+        paint.setAlpha(0x46);
+        paint.setStrokeWidth(dp(context, 1));
         int end = dp(context, 20);
+        int side = dp(context, 20);
         return new RecyclerView.ItemDecoration() {
             @Override
             public void onDraw(@NonNull android.graphics.Canvas canvas, @NonNull RecyclerView parent,
@@ -139,13 +145,24 @@ final class MeeTuneAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
                 for (int i = 0; i < parent.getChildCount(); i++) {
                     View child = parent.getChildAt(i);
                     int at = parent.getChildAdapterPosition(child);
-                    if (at == RecyclerView.NO_POSITION || at + 1 >= mRows.size()
-                            || mRows.get(at).type != SONG || mRows.get(at + 1).type != SONG) continue;
-                    View text = (View) child.findViewById(R.id.meetune_subtitle).getParent();
+                    if (at == RecyclerView.NO_POSITION || at + 1 >= mRows.size()) continue;
+                    int type = mRows.get(at).type;
+                    int next = mRows.get(at + 1).type;
+                    if (type == TITLE || type == HEADER || next == TITLE || next == HEADER) continue;
                     float y = child.getBottom() + child.getTranslationY();
                     boolean rtl = parent.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
-                    canvas.drawLine(child.getLeft() + (rtl ? end : text.getLeft()), y,
-                            rtl ? child.getLeft() + text.getRight() : child.getRight() - end, y, paint);
+                    float start = side;
+                    if (type == SONG && next == SONG) {
+                        View text = (View) child.findViewById(R.id.meetune_subtitle).getParent();
+                        if (text != null) {
+                            start = text.getLeft();
+                            canvas.drawLine(child.getLeft() + (rtl ? end : start), y,
+                                    rtl ? child.getLeft() + text.getRight() : child.getRight() - end, y, paint);
+                            continue;
+                        }
+                    }
+                    canvas.drawLine(child.getLeft() + (rtl ? end : start), y,
+                            rtl ? child.getRight() - start : child.getRight() - end, y, paint);
                 }
             }
         };

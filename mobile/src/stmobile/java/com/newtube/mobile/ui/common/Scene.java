@@ -42,6 +42,8 @@ final class Scene {
     static final int CLOUDS = 25;
     static final int BAUHAUS = 26;
     static final int NOTEBOOK = 27;
+    /** STELLARTUNE(themes): Manga Night - ink, print and a moon over a rooftop; every line drawn here. */
+    static final int MANGA_NIGHT = 28;
 
     /** What a theme sets besides its colours. */
     static final class Kit {
@@ -80,6 +82,8 @@ final class Scene {
             new Kit(HomeEffect.OFF, "nunito", 24, Loader.GLASS_ORB, AccentCard.FROSTED_GLASS),
             new Kit(HomeEffect.OFF, "outfit", 0, Loader.COOKIE, AccentCard.PLAIN),
             new Kit(HomeEffect.OFF, "fraunces", 14, Loader.FROSTED, AccentCard.PLAIN),
+            // STELLARTUNE(themes): Manga Night's own kit - stars over the ink sky, sharp ink panels.
+            new Kit(HomeEffect.STARS, "urbanist", 0, Loader.NEON, AccentCard.MINIMAL),
     };
 
     /** Null for a plain pattern, which leaves all that as the user has it. */
@@ -159,6 +163,7 @@ final class Scene {
             case CLOUDS: clouds(); break;
             case BAUHAUS: bauhaus(); break;
             case NOTEBOOK: notebook(); break;
+            case MANGA_NIGHT: mangaNight(); break;
         }
         // The strips behind the system bars are the plain page colour on some screens.
         shade(0, 0, 0, h * 0.05f, look.page, clear(look.page));
@@ -1098,6 +1103,109 @@ final class Scene {
         ink(mix(0x000000, 1f), 5);
         c.drawPath(path, p);
         c.drawLine(0, h * 0.60f, w, h * 0.53f, p);
+        p.setStyle(Paint.Style.FILL);
+    }
+
+    /**
+     * STELLARTUNE(themes): Manga Night - the dark manga/anime theme's artwork, every line of it drawn
+     * here, none borrowed: an ink night sky, speed lines out of a print-flat moon ringed with
+     * halftone, a heartbeat word of onomatopoeia, and a cat sitting on a hatched rooftop below.
+     */
+    private void mangaNight() {
+        // stars, thin and quiet
+        for (int i = 0; i < 70; i++) {
+            dot(random.nextFloat() * w, h * (0.04f + 0.5f * random.nextFloat()),
+                    (0.6f + 1.2f * random.nextFloat()) * u, mix(0xFFFFFF, 0.85f));
+        }
+        // the moon, upper right, with rings of halftone dots around it
+        float cx = w * 0.68f;
+        float cy = h * 0.24f;
+        float r = 44 * u;
+        for (int ring = 3; ring >= 1; ring--) {
+            float rr = r + ring * 9 * u;
+            for (double a = 0; a < Math.PI * 2; a += (7 * u) / rr) {
+                dot(cx + (float) Math.cos(a) * rr, cy + (float) Math.sin(a) * rr,
+                        (1.5f + ring * 0.4f) * u, mix(0xF2E8CF, 0.30f / ring));
+            }
+        }
+        // speed lines out of the moon, the panel's energy
+        for (int i = 0; i < 80; i++) {
+            double a = random.nextDouble() * Math.PI * 2;
+            float from = r + (14 + 60 * random.nextFloat()) * u;
+            float spread = 0.003f + 0.009f * random.nextFloat();
+            path.reset();
+            path.moveTo(cx + (float) Math.cos(a) * from, cy + (float) Math.sin(a) * from);
+            path.lineTo(cx + (float) Math.cos(a - spread) * h, cy + (float) Math.sin(a - spread) * h);
+            path.lineTo(cx + (float) Math.cos(a + spread) * h, cy + (float) Math.sin(a + spread) * h);
+            path.close();
+            fill(mix(0xFFFFFF, 0.09f));
+        }
+        // the moon itself: a warm disc with print-flat craters
+        dot(cx, cy, r, mix(0xF2E8CF, 1f));
+        dot(cx - r * 0.3f, cy - r * 0.15f, r * 0.15f, mix(0x8A7A5A, 0.5f));
+        dot(cx + r * 0.25f, cy + r * 0.3f, r * 0.11f, mix(0x8A7A5A, 0.45f));
+        dot(cx + r * 0.08f, cy - r * 0.46f, r * 0.07f, mix(0x8A7A5A, 0.4f));
+        // a heartbeat word, white on the ink sky, stroked then filled
+        p.setTypeface(Typeface.DEFAULT_BOLD);
+        p.setTextSize(58 * u);
+        c.save();
+        c.translate(w * 0.14f, h * 0.20f);
+        c.rotate(-8);
+        String beat = "\u30C9\u30AD\u30C9\u30AD"; // dokidoki, a heartbeat
+        for (int pass = 0; pass < 2; pass++) {
+            p.setStyle(pass == 0 ? Paint.Style.STROKE : Paint.Style.FILL);
+            p.setStrokeWidth(6 * u);
+            p.setColor(pass == 0 ? look.page : mix(0xFFFFFF, 0.95f));
+            c.drawText(beat, 0, 0, p);
+        }
+        p.setStyle(Paint.Style.FILL);
+        c.restore();
+        // the rooftop, an ink band with hatched tiles
+        float roof = h * 0.78f;
+        path.reset();
+        path.moveTo(0, h);
+        path.lineTo(0, roof + 8 * u);
+        path.quadTo(w * 0.25f, roof - 6 * u, w * 0.5f, roof + 4 * u);
+        path.quadTo(w * 0.75f, roof + 12 * u, w, roof - 2 * u);
+        path.lineTo(w, h);
+        path.close();
+        fill(mix(0x05060C, 1f));
+        ink(mix(0xFFFFFF, 0.16f), 1.3f);
+        for (float x = 6 * u; x < w; x += 13 * u) {
+            path.reset();
+            path.moveTo(x, roof + 16 * u);
+            path.lineTo(x + 7 * u, h * 0.97f);
+            c.drawPath(path, p);
+        }
+        p.setStyle(Paint.Style.FILL);
+        // the cat, sitting on the roof's edge in silhouette, moon-side
+        int catInk = mix(0x05060C, 1f);
+        float bx = w * 0.26f;
+        float by = roof + 10 * u;
+        dot(bx, by - 15 * u, 13 * u, catInk); // the body
+        dot(bx + 3 * u, by - 29 * u, 8.5f * u, catInk); // the head
+        path.reset(); // the ears
+        path.moveTo(bx - 8 * u, by - 33 * u);
+        path.lineTo(bx - 6 * u, by - 41 * u);
+        path.lineTo(bx - 1 * u, by - 35 * u);
+        path.close();
+        fill(catInk);
+        path.reset();
+        path.moveTo(bx + 8 * u, by - 33 * u);
+        path.lineTo(bx + 12 * u, by - 40 * u);
+        path.lineTo(bx + 14 * u, by - 33 * u);
+        path.close();
+        fill(catInk);
+        ink(catInk, 4.2f); // the tail, curled up over the back
+        path.reset();
+        path.moveTo(bx - 12 * u, by - 11 * u);
+        path.cubicTo(bx - 25 * u, by - 15 * u, bx - 27 * u, by - 28 * u, bx - 19 * u, by - 33 * u);
+        c.drawPath(path, p);
+        // the moon's rim light along the cat's side
+        ink(mix(0xF2E8CF, 0.45f), 1.4f);
+        path.reset();
+        path.arcTo(new android.graphics.RectF(bx + 4 * u, by - 38 * u, bx + 20 * u, by - 6 * u), 140, 80);
+        c.drawPath(path, p);
         p.setStyle(Paint.Style.FILL);
     }
 
