@@ -128,6 +128,9 @@ public class MeeTuneActivity extends MobileActivity implements MiniPlayerBridge.
         ((com.newtube.mobile.ui.common.GlassSource) findViewById(R.id.meetune_cover_source)).setSeeThrough(
                 !(findViewById(R.id.meetune_blur).getBackground() instanceof android.graphics.drawable.ColorDrawable));
         com.newtube.mobile.ui.common.Motion.frostIn(findViewById(android.R.id.content)); // comes in out of MeeTube's blur
+        // STELLARTUNE(launch): the opening animation, over this first frame, once per process
+        // (a cold song open - Android Auto, a link - has already skip()ped it).
+        com.newtube.mobile.ui.common.LaunchSplash.play(this);
         // STELLARTUNE: music home is the app's root screen (no parent - Back leaves the app).
         ViewManager.instance(this).register(MeeTuneActivity.class, MeeTuneActivity.class);
         registerBackHandler(mBackPeek);

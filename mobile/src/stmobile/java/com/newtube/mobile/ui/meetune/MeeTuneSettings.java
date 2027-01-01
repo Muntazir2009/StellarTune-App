@@ -2795,6 +2795,9 @@ final class MeeTuneSettings {
         /** Glastic Glacier: the same picture, its buttons see-through glass with a light rim. */
         private final boolean mGlastic;
         private final boolean mMinimal;
+        /** STELLARTUNE(styles): Signal (Spotify-inspired) and Aurora (YouTube Music-inspired), the app's own previews. */
+        private final boolean mSignal;
+        private final boolean mAurora;
         private final float mDp;
         private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF mRect = new RectF();
@@ -2804,6 +2807,9 @@ final class MeeTuneSettings {
             mGlacier = style == MeeTune.STYLE_GLACIER || style == MeeTune.STYLE_GLASTIC;
             mMinimal = style == MeeTune.STYLE_MINIMAL;
             mGlastic = style == MeeTune.STYLE_GLASTIC;
+            // STELLARTUNE(styles): the two tuned looks' own pictures.
+            mSignal = style == MeeTune.STYLE_SIGNAL;
+            mAurora = style == MeeTune.STYLE_AURORA;
             mDp = context.getResources().getDisplayMetrics().density;
         }
 
@@ -2844,7 +2850,18 @@ final class MeeTuneSettings {
                 canvas.restore();
                 return;
             }
+            if (mSignal) {
+                drawSignal(canvas, w, h, u);
+                canvas.restore();
+                return;
+            }
             float y = 8 * u;
+            if (mAurora) { // STELLARTUNE(styles): Aurora's blurred wash behind everything.
+                mPaint.setShader(new android.graphics.RadialGradient(w / 2, h * 0.34f, w,
+                        0x66FF8A65, 0x00000000, android.graphics.Shader.TileMode.CLAMP));
+                canvas.drawRoundRect(mRect, 14 * u, 14 * u, mPaint);
+                mPaint.setShader(null);
+            }
             if (mGlacier) {
                 fill(0x33FFFFFF);
                 canvas.drawCircle(13 * u, y + 5 * u, 6 * u, mPaint);
@@ -2860,12 +2877,19 @@ final class MeeTuneSettings {
             // The cover.
             y += mGlacier ? 16 * u : 10 * u;
             float cover = mGlacier ? 68 * u : 76 * u; // Glacier's taller stack: a smaller cover keeps play off the bar
+            float corner = 6 * u;
+            if (mAurora) { // STELLARTUNE(styles): Aurora's rounded card, floating on the blurred wash.
+                cover = 66 * u;
+                corner = 10 * u;
+                mPaint.setShadowLayer(2 * u, 0, 1.5f * u, 0x40000000);
+            }
             mRect.set(50 * u - cover / 2, y, 50 * u + cover / 2, y + cover);
             fill(0xFFFFFFFF); // the handle's alpha dimmed it
             mPaint.setShader(new android.graphics.LinearGradient(mRect.left, mRect.top, mRect.right, mRect.bottom,
                     0xFFFF8A65, 0xFFB03A8C, android.graphics.Shader.TileMode.CLAMP));
-            canvas.drawRoundRect(mRect, 6 * u, 6 * u, mPaint);
+            canvas.drawRoundRect(mRect, corner, corner, mPaint);
             mPaint.setShader(null);
+            mPaint.clearShadowLayer();
             y = mRect.bottom + 12 * u;
             int soft = 0xFFD9B8F0;
             if (mGlacier) {
@@ -2967,6 +2991,51 @@ final class MeeTuneSettings {
                 fill(0x26FFFFFF);
                 for (int i = 0; i < 5; i++) canvas.drawCircle(18 * u + i * 16 * u, y, 5.5f * u, mPaint);
             }
+            canvas.restore();
+        }
+
+        /** STELLARTUNE(styles): Signal - a near-black page, a big square cover with its shadow, a bold
+         * left-aligned name, a slim capsule bar and plain icons. StellarTune's own take on that look. */
+        private void drawSignal(Canvas canvas, float w, float h, float u) {
+            mPath.reset();
+            mRect.set(0, 0, w, h);
+            mPath.addRoundRect(mRect, 14 * u, 14 * u, android.graphics.Path.Direction.CW);
+            canvas.save();
+            canvas.clipPath(mPath);
+            mPaint.setShader(new android.graphics.LinearGradient(0, 0, 0, h, 0xFF1D1A24, 0xFF0E0C12,
+                    android.graphics.Shader.TileMode.CLAMP));
+            canvas.drawRect(0, 0, w, h, mPaint);
+            mPaint.setShader(null);
+            float side = 62 * u; // the square cover, nearly the page's width
+            float y = 12 * u;
+            mRect.set(50 * u - side / 2, y, 50 * u + side / 2, y + side);
+            mPaint.setShadowLayer(2.5f * u, 0, 2 * u, 0x66000000);
+            mPaint.setShader(new android.graphics.LinearGradient(mRect.left, mRect.top, mRect.right, mRect.bottom,
+                    0xFFFF8A65, 0xFFB03A8C, android.graphics.Shader.TileMode.CLAMP));
+            canvas.drawRoundRect(mRect, 7 * u, 7 * u, mPaint);
+            mPaint.setShader(null);
+            mPaint.clearShadowLayer();
+            y += side + 16 * u;
+            fill(0xFFFFFFFF); // the bold name, left as that look lays it out
+            bar(canvas, 10 * u, y, 55 * u, y + 5 * u);
+            fill(0x99FFFFFF);
+            bar(canvas, 10 * u, y + 9 * u, 34 * u, y + 12 * u);
+            y += 26 * u;
+            fill(0x47FFFFFF); // the slim capsule bar
+            mRect.set(10 * u, y - 1.5f * u, 90 * u, y + 1.5f * u);
+            canvas.drawRoundRect(mRect, 2 * u, 2 * u, mPaint);
+            fill(0xFFFFFFFF);
+            mRect.set(10 * u, y - 1.5f * u, 48 * u, y + 1.5f * u);
+            canvas.drawRoundRect(mRect, 2 * u, 2 * u, mPaint);
+            canvas.drawCircle(48 * u, y, 2.2f * u, mPaint);
+            y += 26 * u;
+            fill(0xFFFFFFFF); // the plain white controls
+            play(canvas, 50 * u, y, 7 * u);
+            skip(canvas, 20 * u, y, 3.8f * u, -1);
+            skip(canvas, 80 * u, y, 3.8f * u, 1);
+            y = h - 14 * u;
+            fill(0x73FFFFFF);
+            for (int i = 0; i < 4; i++) canvas.drawCircle(18 * u + i * 21 * u, y, 2 * u, mPaint);
             canvas.restore();
         }
 

@@ -12,10 +12,12 @@ import androidx.core.content.ContextCompat;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 
 /**
- * MEETUBE(launch): the launch animation (one of the avd_splash_* drawables, picked in Settings >
- * Customize theme > Launch animation), played over Home's first frame once per process. Not the
- * system splash's animated icon: vivo's launcher shows its own starting window and never plays it
- * (YouTube animates in-app the same way).
+ * STELLARTUNE(launch): the opening animation, played over Home's first frame once per process
+ * (MeeTuneActivity calls {@link #play} in onCreate; a song opened cold - Android Auto, a link -
+ * calls {@link #skip} first so it never covers playback). The default is STELLAR: the star mark
+ * breathes in over the deep-space backdrop the launcher icon uses. Picked in Settings >
+ * Customize theme > Launch animation. Not the system splash's animated icon: vivo's launcher
+ * shows its own starting window and never plays it (YouTube animates in-app the same way).
  */
 public final class LaunchSplash {
     public static final int OFF = 0;
@@ -25,10 +27,12 @@ public final class LaunchSplash {
     public static final int PILL = 4;
     public static final int RIPPLE = 5;
     public static final int ORIGINAL = 6;
+    public static final int STELLAR = 7;
     private static final String PREFS = "launch_splash";
     private static final String STYLE = "style";
-    private static final long PLAY_MS = 480; // every avd_splash_*'s length but the original's
+    private static final long PLAY_MS = 480; // every avd_splash_*'s length but the original's and stellar's
     private static final long ORIGINAL_MS = 800;
+    private static final long STELLAR_MS = 560; // 40 ms start offset + the 520 ms scale-in
     private static final long FADE_MS = 180;
     private static boolean sPlayed;
 
@@ -36,7 +40,7 @@ public final class LaunchSplash {
     }
 
     public static int style(Context context) {
-        return prefs(context).getInt(STYLE, GLASS_TILE);
+        return prefs(context).getInt(STYLE, STELLAR);
     }
 
     public static void setStyle(Context context, int style) {
@@ -54,6 +58,7 @@ public final class LaunchSplash {
             case PILL: return R.drawable.avd_splash_pill;
             case RIPPLE: return R.drawable.avd_splash_ripple;
             case ORIGINAL: return R.drawable.avd_splash_original;
+            case STELLAR: return R.drawable.avd_splash_stellar;
             default: return R.drawable.avd_splash_glass;
         }
     }
@@ -72,14 +77,20 @@ public final class LaunchSplash {
             return;
         }
         ImageView splash = new ImageView(activity);
-        splash.setBackgroundColor(ContextCompat.getColor(activity, R.color.mobile_color_background));
+        if (style == STELLAR) {
+            // the app's own sky, the launcher icon's gradient, not the theme's background
+            splash.setBackgroundResource(R.drawable.splash_bg_stellar);
+        } else {
+            splash.setBackgroundColor(ContextCompat.getColor(activity, R.color.mobile_color_background));
+        }
         splash.setScaleType(ImageView.ScaleType.CENTER);
         splash.setImageResource(drawable(style));
         splash.setClickable(true); // nothing under it takes a tap before it is gone
         ((ViewGroup) activity.getWindow().getDecorView()).addView(splash,
                 new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         ((Animatable) splash.getDrawable()).start();
-        splash.animate().alpha(0f).setStartDelay(style == ORIGINAL ? ORIGINAL_MS : PLAY_MS)
+        long play = style == ORIGINAL ? ORIGINAL_MS : (style == STELLAR ? STELLAR_MS : PLAY_MS);
+        splash.animate().alpha(0f).setStartDelay(play)
                 .setDuration(FADE_MS).setInterpolator(Motion.STANDARD)
                 .withEndAction(() -> ((ViewGroup) splash.getParent()).removeView(splash));
     }

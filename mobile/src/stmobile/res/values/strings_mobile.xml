@@ -218,6 +218,8 @@
     <string name="mobile_card_style_dual">Dual light</string>
     <string name="mobile_card_style_dual_desc">An accent glow below and a white highlight above</string>
     <string name="mobile_settings_launch_animation">Launch animation</string>
+    <string name="mobile_launch_stellar">StellarTune</string>
+    <string name="mobile_launch_stellar_desc">The star breathes in over deep space</string>
     <string name="mobile_launch_glass_tile">Glass tile</string>
     <string name="mobile_launch_glass_tile_desc">A glass tile with the play inside and a light sheen</string>
     <string name="mobile_launch_glass_shadow">Glass shadow</string>

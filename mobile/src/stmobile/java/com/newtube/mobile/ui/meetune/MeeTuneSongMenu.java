@@ -86,7 +86,9 @@ public final class MeeTuneSongMenu {
             });
         }
         PopupWindow popup = build(activity, item, browseId -> openFromPlayer(activity, browseId, minimize), car, upgrade, withEqualizer(activity, tail, minimize));
-        place(activity, popup, anchor, false);
+        // STELLARTUNE(compact menu): the player's More is a small sheet, two thirds of the space
+        // between the bars at most, never a full-screen takeover; longer menus scroll in it.
+        place(activity, popup, anchor, false, 0.66f);
     }
 
     private static void openFromPlayer(Activity activity, String browseId, Runnable minimize) {
@@ -206,7 +208,9 @@ public final class MeeTuneSongMenu {
 
     /** The Player styles' names, in MeeTune.STYLE_* order. */
     static final int[] STYLES = {R.string.meetune_player_style_meetune, R.string.meetune_player_style_glacier,
-            R.string.meetune_player_style_glastic, R.string.meetune_player_style_minimal};
+            R.string.meetune_player_style_glastic, R.string.meetune_player_style_minimal,
+            // STELLARTUNE(styles): the two tuned looks, the app's own art and type throughout.
+            R.string.meetune_player_style_signal, R.string.meetune_player_style_aurora};
     /** The seek bar's glows, in MeeTuneSeekTail's order. */
     static final int[] SEEK_GLOWS = {R.string.mobile_settings_off, R.string.meetune_lock_set_song_colour, R.string.meetune_name};
     /** The Cover styles' names, in MeeTune.ART_* order. */
@@ -867,6 +871,14 @@ public final class MeeTuneSongMenu {
      * Only a menu taller than the space between the bars scrolls.
      */
     static void place(Activity a, PopupWindow popup, @Nullable View anchor, boolean center) {
+        place(a, popup, anchor, center, 1f);
+    }
+
+    /**
+     * STELLARTUNE(compact menu): {@code maxOfSpace} caps the menu to that fraction of the space
+     * between the bars, so a long menu opens as a small sheet that scrolls, not a full screen.
+     */
+    static void place(Activity a, PopupWindow popup, @Nullable View anchor, boolean center, float maxOfSpace) {
         View decor = a.getWindow().getDecorView();
         View glass = popup.getContentView();
         int width = popup.getWidth();
@@ -880,7 +892,8 @@ public final class MeeTuneSongMenu {
         int screenH = decor.getHeight();
         int minY = barTop + margin;
         int maxBottom = screenH - barBottom - margin;
-        int height = Math.min(glass.getMeasuredHeight(), maxBottom - minY);
+        int space = Math.max(0, maxBottom - minY);
+        int height = Math.min(glass.getMeasuredHeight(), Math.round(space * Math.max(0.3f, Math.min(1f, maxOfSpace))));
         popup.setHeight(height);
         boolean rtl = decor.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
         int x;

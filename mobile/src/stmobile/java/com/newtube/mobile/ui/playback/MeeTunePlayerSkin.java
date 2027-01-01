@@ -279,7 +279,7 @@ public final class MeeTunePlayerSkin {
         Context context = parent.getContext();
         mStyle = MeeTune.playerStyle(context);
         mLook = MeeTune.playerLook(context);
-        mMinimal = mStyle == MeeTune.STYLE_MINIMAL;
+        mMinimal = mStyle == MeeTune.STYLE_MINIMAL || mStyle == MeeTune.STYLE_SIGNAL; // STELLARTUNE(styles): Signal, the Spotify-inspired look, is Minimal's engine with a tuned, knob-free look (MeeTune.minimal() forces its values)
         mGlacier = MeeTune.glacierPlayer(context);
         mGlastic = mStyle == MeeTune.STYLE_GLASTIC;
         mArtStyle = MeeTune.coverStyle(context);

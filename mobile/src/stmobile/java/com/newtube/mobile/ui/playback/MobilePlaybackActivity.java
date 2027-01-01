@@ -753,6 +753,10 @@ public class MobilePlaybackActivity extends MobileActivity
         } else {
             com.newtube.mobile.ui.common.LastSession.markColdStartHandled();
         }
+        // STELLARTUNE(launch): a process whose first screen is playback (cold song open - Android
+        // Auto, a link, a notification) never plays the opening animation later over music Home
+        // when Back steps out into it. A process that started on Home already has it marked played.
+        com.newtube.mobile.ui.common.LaunchSplash.skip();
         // The window's format follows the decor background whenever the decor gets a new drawable:
         // setBackgroundColor(BLACK) over the light theme's WatchBackdropDrawable made it OPAQUE, the
         // screen beneath counted as covered, and a minimize over MeeTune faded to black (vivo).
@@ -5330,20 +5334,13 @@ public class MobilePlaybackActivity extends MobileActivity
                 mCommentsKey != null && com.newtube.mobile.ui.meetune.MeeTune.playerComments(this)
                         ? new com.newtube.mobile.ui.meetune.MeeTuneSongMenu.Row(R.drawable.ic_watch_comment,
                         R.string.mobile_comments_title, this::openMeeTuneComments) : null,
-                new com.newtube.mobile.ui.meetune.MeeTuneSongMenu.Row(R.drawable.ic_meetune_games,
-                        R.string.meetune_games, () -> mMeeTune.openGames(this)),
                 new com.newtube.mobile.ui.meetune.MeeTuneSongMenu.Row(R.drawable.ic_player_sleep_timer,
                         R.string.mobile_player_sleep_timer, this::showSleepTimerSheet),
                 new com.newtube.mobile.ui.meetune.MeeTuneSongMenu.Row(R.drawable.ic_player_speed,
                         R.string.mobile_player_speed, this::showSpeedSheet),
-                com.newtube.mobile.ui.meetune.MeeTuneSongMenu.karaoke(this),
                 new com.newtube.mobile.ui.meetune.MeeTuneSongMenu.Row(R.drawable.ic_meetune_video, R.string.meetune_canvas,
                         () -> com.newtube.mobile.ui.meetune.MeeTuneSongMenu.canvas(this, video, mMeeTune.canvasIsLoop(),
                                 () -> mMeeTune.reloadCanvas(video))),
-                new com.newtube.mobile.ui.meetune.MeeTuneSongMenu.Row(R.drawable.ic_meetune_appearance, R.string.meetune_player_appearance,
-                        () -> getString(R.string.meetune_player_appearance_summary),
-                        () -> com.newtube.mobile.ui.meetune.MeeTuneSongMenu.appearance(this,
-                                () -> updateMeeTune(getVideo()), this::showMeeTuneMenu)),
                 new com.newtube.mobile.ui.meetune.MeeTuneSongMenu.Row(R.drawable.ic_player_volume_up, R.string.mobile_settings_volume_boost,
                         this::toggleVolumeBoost).switchOn(() -> com.newtube.mobile.player.AudioPreferences.isVolumeBoostEnabled(this)),
                 new com.newtube.mobile.ui.meetune.MeeTuneSongMenu.Row(R.drawable.ic_effects_sparkle, R.string.meetune_enhance,

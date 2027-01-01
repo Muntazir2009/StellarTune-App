@@ -549,6 +549,8 @@ public final class MeeTune {
             moods.cancel(true); // Home stands without its moods row.
         }
         shuffle(shelves);
+        MusicApi.Shelf dial = speedDialShelf(context, shelves);
+        if (dial != null) shelves.add(0, dial);
         // Under YouTube Music's own rows, over Find Your Mood.
         int at = !shelves.isEmpty() && shelves.get(shelves.size() - 1).allMoods() ? shelves.size() - 1 : shelves.size();
         for (java.util.concurrent.Future<MusicApi.Shelf> row : because) {
@@ -564,6 +566,30 @@ public final class MeeTune {
 
     private static long left(long deadline) {
         return Math.max(0, deadline - System.currentTimeMillis());
+    }
+
+    /**
+     * STELLARTUNE(bug #2: "Speed dial doesn't work"): the dial used to restyle a shelf YouTube
+     * Music's Home happened to carry (a Listen again, or one with a strapline+thumbnail header) -
+     * and signed out it carries none (its Home probe: two shelves, both plain), so the toggle did
+     * nothing at all. This builds the dial from the phone's own History when Home has no dial
+     * shelf of its own - the same pages of 3x3 square tiles, working signed in or out - or null
+     * (Home stays as it was: the toggle off, a server dial shelf served, or nothing played yet).
+     */
+    @Nullable
+    static MusicApi.Shelf speedDialShelf(Context context, List<MusicApi.Shelf> shelves) {
+        if (!speedDial(context)) return null;
+        for (MusicApi.Shelf shelf : shelves) if (shelf.dial) return null; // YouTube Music served one
+        List<MusicApi.Shelf> played = history(context);
+        if (played.isEmpty()) return null;
+        MusicApi.Shelf dial = new MusicApi.Shelf();
+        dial.dial = true;
+        dial.title = context.getString(R.string.meetune_listen_again);
+        for (MusicApi.Item item : played.get(0).items) {
+            if (dial.items.size() >= 18) break; // two pages of nine
+            dial.items.add(item);
+        }
+        return dial.items.isEmpty() ? null : dial;
     }
 
     /**
@@ -1917,8 +1943,9 @@ public final class MeeTune {
         prefs(context).edit().putBoolean("player_format", on).apply();
     }
 
-    /** Player styles: MeeTune's glass (the default), Glacier (big tonal buttons, a wavy bar), Glastic Glacier (Glacier in glass), Minimal (plain icons). */
-    public static final int STYLE_MEETUNE = 0, STYLE_GLACIER = 1, STYLE_GLASTIC = 2, STYLE_MINIMAL = 3;
+    /** Player styles: MeeTune's glass (the default), Glacier (big tonal buttons, a wavy bar), Glastic Glacier (Glacier in glass), Minimal (plain icons), and StellarTune's two tuned looks: Signal (Spotify-inspired) and Aurora (YouTube Music-inspired) - both the app's own art and type, no borrowed assets. */
+    public static final int STYLE_MEETUNE = 0, STYLE_GLACIER = 1, STYLE_GLASTIC = 2, STYLE_MINIMAL = 3,
+            STYLE_SIGNAL = 4, STYLE_AURORA = 5;
     /** Minimal's options (the player menu's Player appearance), each 0 until picked. */
     public static final String MIN_THEME = "theme", MIN_SEEK = "seek", MIN_TALL = "tall", MIN_HIDE_HANDLE = "no_handle";
     /** MIN_THEME: the cover's colours carried on down the page, its blur behind it all, or drifting blobs. */
@@ -1928,6 +1955,11 @@ public final class MeeTune {
     public static final int SEEK_CAPSULE = 0, SEEK_WAVEFORM = 1;
 
     public static int minimal(Context context, String option) {
+        if (playerStyle(context) == STYLE_SIGNAL) {
+            // Signal is the tuned Spotify-inspired look, no knobs of its own: the cover's colours
+            // carried on down a plain page, a capsule seek bar, square cover, its handle kept.
+            return MIN_THEME.equals(option) ? THEME_DEFAULT : MIN_SEEK.equals(option) ? SEEK_CAPSULE : 0;
+        }
         return prefs(context).getInt("minimal_" + option, 0);
     }
 
@@ -1999,7 +2031,9 @@ public final class MeeTune {
     /** The cover's ART_*, each player style its own: the Glacier styles start as a card ("glacier_card" was their switch before), the others edge to edge. */
     public static int coverStyle(Context context) {
         SharedPreferences prefs = prefs(context);
-        boolean card = glacierPlayer(context) && prefs.getBoolean("glacier_card", true);
+        // Aurora (YouTube Music-inspired) starts as the rounded cover over its blurred colours.
+        boolean card = playerStyle(context) == STYLE_AURORA
+                || glacierPlayer(context) && prefs.getBoolean("glacier_card", true);
         return prefs.getInt("cover_style_" + playerStyle(context), card ? ART_CARD : ART_IMMERSIVE);
     }
 
@@ -2045,6 +2079,7 @@ public final class MeeTune {
 
     static void setSpeedDial(Context context, boolean on) {
         prefs(context).edit().putBoolean("speed_dial", on).apply();
+        sHome = null; // STELLARTUNE(bug #2): Home builds with or without its dial shelf, as it now is
     }
 
     /** Streaming quality on mobile data; until picked, the same as on Wi-Fi (what one setting did). */

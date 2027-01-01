@@ -357,7 +357,8 @@
         <item>Lines fade away the further they are from the sung one</item>
     </string-array>
     <string name="meetune_smooth_switch_hint">Song changes feel slow? Turn off Smooth song changes in StellarTune settings</string>
-    <string name="meetune_speed_dial_summary">Home\'s Listen again as pages of square tiles, nine at a glance</string>
+    <string name="meetune_speed_dial_summary">Your recently played as pages of square tiles, nine at a glance</string>
+    <string name="meetune_listen_again">Listen again</string>
     <string name="meetune_home_shortcut">Add to Home screen</string>
     <string name="meetune_home_shortcut_summary">A StellarTune icon that opens straight into StellarTune. It is also in the menu when you hold StellarTune\'s icon.</string>
     <string name="meetune_set_playback">Playback</string>
@@ -546,6 +547,8 @@
     </plurals>
     <string name="meetune_offline_note">Syncs when you turn it on, change what to keep or tap Sync now, never by itself. Songs use the download quality above and their own storage limit. Nothing is deleted to make room.</string>
     <string name="meetune_player_style_minimal">Minimal Style</string>
+    <string name="meetune_player_style_signal">Signal · Spotify-inspired</string>
+    <string name="meetune_player_style_aurora">Aurora · YouTube Music-inspired</string>
     <string name="meetune_player_appearance">Player appearance</string>
     <string name="meetune_player_appearance_summary">Theme, seekbar and layout for Now Playing</string>
     <string name="meetune_back_to_menu">Back to the song\'s menu</string>

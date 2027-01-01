@@ -56,8 +56,8 @@ public class MeeTuneSettingsSearchTest {
         assertEquals(MeeTuneSettings.LYRICS, open(page, field, "lyrics font", "Lyrics font"));
         assertEquals(MeeTuneSettings.LIBRARY, open(page, field, "sync with", "Sync with YouTube Music"));
         assertEquals(MeeTuneSettings.EQUALIZER, open(page, field, "balance", "Balance"));
-        assertEquals(MeeTuneSettings.EQUALIZER, open(page, field, "equalizer", "MeeTune Equalizer"));
-        assertEquals(MeeTuneSettings.EQUALIZER, open(page, field, "bass", "MeeTune Equalizer"));
+        assertEquals(MeeTuneSettings.EQUALIZER, open(page, field, "equalizer", "StellarTune Equalizer"));
+        assertEquals(MeeTuneSettings.EQUALIZER, open(page, field, "bass", "StellarTune Equalizer"));
 
         type(field, "zzqq");
         assertNull(find(page, TextView.class, R.id.settings_result_title));
