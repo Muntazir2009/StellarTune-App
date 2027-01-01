@@ -265,6 +265,12 @@ public final class Look {
             Accent.setCustom(context, prefs.getInt("look_own_custom", Accent.custom(context)));
             Accent.set(context, prefs.getInt("look_own_accent", 0));
         }
+        // STELLARTUNE(smooth themes): what is on screen now, held over the theme as it is laid in.
+        for (MobileActivity screen : ThemeMode.liveScreens()) {
+            if (screen != null && screen.getWindow() != null) {
+                SmoothTheme.snap(screen);
+            }
+        }
         dressUp(context, was == null ? NONE : was.pattern, look.pattern);
         sLook = look.isStock() ? null : look;
         prefs.edit().putString("look", look.isStock() ? "" : look.id).apply();

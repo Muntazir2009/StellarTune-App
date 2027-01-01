@@ -132,6 +132,10 @@
     <string name="meetune_like">Like</string>
     <string name="stellartune_toggle_song">Song</string>
     <string name="stellartune_toggle_video">Video</string>
+    <string name="meetune_rearrange">Rearrange player</string>
+    <string name="meetune_rearrange_summary">Hold a block on the player and drag it where you want it</string>
+    <string name="stellartune_layout_saved">Player layout saved</string>
+    <string name="stellartune_layout_reset">Player layout reset</string>
     <string name="meetune_this_phone">This phone</string>
     <string name="meetune_sort">Sort</string>
     <string name="meetune_sort_added">Date added</string>
@@ -511,6 +515,16 @@
     <string name="meetune_car_your_mixes">From your listening</string>
     <string name="meetune_car_close">Close player</string>
     <string name="meetune_set_car">Android Auto</string>
+    <string name="meetune_cust_summary">Themes, the player, Home, effects and widgets</string>
+    <string name="meetune_cust_library_summary">Playlists, history, likes and downloads</string>
+    <string name="meetune_set_addons_summary">Optional sources, and Spotify playlists</string>
+    <string name="meetune_profile_signed_out">Sign in to sync your music</string>
+    <string name="meetune_set_logo">Logo</string>
+    <string name="meetune_set_logo_summary">The app\'s mark, on the launcher and everywhere in it</string>
+    <string name="meetune_set_logo_note">The pick applies everywhere in the app at once, and on the launcher as the app leaves the screen - or restart now to see it there immediately.</string>
+    <string name="meetune_set_logo_apply">The launcher icon takes the pick as the app leaves the screen.</string>
+    <string name="meetune_set_logo_restart">Restart now</string>
+    <string name="meetune_you">You</string>
     <string name="meetune_car_autoplay">Autoplay in the car</string>
     <string name="meetune_car_autoplay_summary">When the songs you picked run out, similar songs keep playing.</string>
     <string name="meetune_car_lyrics">Lyrics on the car screen</string>
@@ -553,6 +567,8 @@
     <string name="meetune_player_style_minimal">Minimal Style</string>
     <string name="meetune_player_style_signal">Signal · Spotify-inspired</string>
     <string name="meetune_player_style_aurora">Aurora · YouTube Music-inspired</string>
+    <string name="meetune_player_style_ytm">YouTube Music</string>
+    <string name="meetune_player_style_ipod">iPod</string>
     <string name="meetune_player_appearance">Player appearance</string>
     <string name="meetune_player_appearance_summary">Theme, seekbar and layout for Now Playing</string>
     <string name="meetune_back_to_menu">Back to the song\'s menu</string>

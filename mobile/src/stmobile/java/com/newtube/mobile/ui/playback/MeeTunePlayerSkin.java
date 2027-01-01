@@ -1,6 +1,7 @@
 package com.newtube.mobile.ui.playback;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.BlurMaskFilter;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -166,6 +167,10 @@ public final class MeeTunePlayerSkin {
     private final boolean mSignal;
     /** STELLARTUNE(styles): Aurora - the YouTube Music-inspired look (the glass page, restyled). */
     private final boolean mAurora;
+    /** STELLARTUNE(styles): YouTube Music - the faithful layout of its now-playing screen. */
+    private final boolean mYtm;
+    /** STELLARTUNE(styles): iPod - the classic now-playing: centered name, thin bar, the wheel. */
+    private final boolean mIpod;
     /** The Cover style (MeeTune.ART_*), and Minimal's Player theme (MeeTune.THEME_*). */
     private final int mArtStyle, mTheme;
     /** Minimal's 4:3 cover art: the full-screen cover taller than wide. */
@@ -278,6 +283,8 @@ public final class MeeTunePlayerSkin {
         mMinimal = mStyle == MeeTune.STYLE_MINIMAL || mStyle == MeeTune.STYLE_SIGNAL; // STELLARTUNE(styles): Signal, the Spotify-inspired look, is Minimal's engine with a tuned, knob-free look (MeeTune.minimal() forces its values)
         mSignal = mStyle == MeeTune.STYLE_SIGNAL;
         mAurora = mStyle == MeeTune.STYLE_AURORA;
+        mYtm = mStyle == MeeTune.STYLE_YTM;
+        mIpod = mStyle == MeeTune.STYLE_IPOD;
         mGlacier = MeeTune.glacierPlayer(context);
         mGlastic = mStyle == MeeTune.STYLE_GLASTIC;
         mArtStyle = MeeTune.coverStyle(context);
@@ -622,6 +629,9 @@ public final class MeeTunePlayerSkin {
         // STELLARTUNE(styles): the two tuned looks, on top of the engines they ride.
         if (mSignal) applySignal();
         if (mAurora) applyAurora();
+        if (mYtm) applyYouTube();
+        if (mIpod) applyIpod();
+        applyPlayerLayout(); // STELLARTUNE(player layout): the blocks in the order kept for this style
     }
 
     /** The cover is a record now: one of the Vinyl cover styles, unless the song's own video plays in its place. */
@@ -3801,6 +3811,376 @@ public final class MeeTunePlayerSkin {
         ((GlowSeek) mSeek).setBar(GlowSeek.CAPSULE);
     }
 
+    /**
+     * STELLARTUNE(styles): YouTube Music's now-playing, faithfully laid out - the big rounded cover
+     * on its blurred colours, the bold name over the grey artist, plain white controls (play a filled
+     * white disc), the slim capsule bar, no glass anywhere. The Song/Video pill sits by the name.
+     */
+    private void applyYouTube() {
+        Context context = mRoot.getContext();
+        float dp = context.getResources().getDisplayMetrics().density;
+        mTitle.setTextSize(22);
+        mTitle.setTypeface(mTitle.getTypeface(), android.graphics.Typeface.BOLD);
+        mArtRest = 12 * dp;
+        GlowIcon play = mRoot.findViewById(R.id.meetune_player_play);
+        play.setWhiteDisc(true);
+        play.setPadding(Math.round(27 * dp), Math.round(27 * dp), Math.round(27 * dp), Math.round(27 * dp));
+        for (int id : new int[] {R.id.meetune_player_previous, R.id.meetune_player_next}) {
+            ((GlowIcon) mRoot.findViewById(id)).setPlain(true);
+        }
+        plainGlass(mControlsColumn);
+        plainGlass(mRoot.findViewById(R.id.meetune_player_head));
+        ((GlowSeek) mSeek).setBar(GlowSeek.CAPSULE);
+    }
+
+    /**
+     * STELLARTUNE(styles): iPod - the classic now-playing screen. No cover: the song's name and
+     * artist centred over a thin bar with its times, and under them the click wheel: a broad ring
+     * with previous and next on its sides and the white play button in its middle. A press clicks.
+     */
+    private void applyIpod() {
+        Context context = mRoot.getContext();
+        float dp = context.getResources().getDisplayMetrics().density;
+        mArt.setVisibility(View.GONE); // the classic screen has no cover
+        mTitle.setTextSize(24);
+        mTitle.setGravity(android.view.Gravity.CENTER);
+        mTitle.setTypeface(mTitle.getTypeface(), android.graphics.Typeface.BOLD);
+        mArtist.setTextSize(16);
+        mArtist.setGravity(android.view.Gravity.CENTER);
+        ((GlowSeek) mSeek).setBar(GlowSeek.CAPSULE);
+        TextView elapsed = mRoot.findViewById(R.id.meetune_player_elapsed);
+        TextView remaining = mRoot.findViewById(R.id.meetune_player_remaining);
+        for (TextView time : new TextView[] {elapsed, remaining}) {
+            time.setTextSize(12);
+            time.setTextColor(0x99FFFFFF);
+        }
+        plainGlass(mControlsColumn);
+        plainGlass(mRoot.findViewById(R.id.meetune_player_head));
+        buildIpodWheel(dp);
+    }
+
+    /** The wheel itself, over the transport row's place. */
+    @Nullable private IpodWheel mWheel;
+
+    // ----------------------------------------------------------------------------- player layout
+
+    /**
+     * STELLARTUNE(player layout): the player's blocks - the title row, the sung line, the seek bar,
+     * the times, the buttons - can be dragged into any order and it is kept per style. Each block
+     * carries its key (its place in the default order) as a tag; the saved order is a list of keys.
+     */
+    private boolean mEditingLayout;
+    @Nullable private View mEditBar;
+
+    private String layoutKey(int index) {
+        return "b" + index;
+    }
+
+    private SharedPreferences layoutPrefs() {
+        return mRoot.getContext().getSharedPreferences("meetune", Context.MODE_PRIVATE);
+    }
+
+    private String layoutPrefKey() {
+        return "player_layout_" + MeeTune.playerStyle(mRoot.getContext());
+    }
+
+    /** Tags the column's blocks and lays them out in the saved order, if there is one. */
+    private void applyPlayerLayout() {
+        ViewGroup column = (ViewGroup) mControlsColumn;
+        for (int i = 0; i < column.getChildCount(); i++) {
+            column.getChildAt(i).setTag(R.id.stellar_player_block, layoutKey(i));
+        }
+        String saved = layoutPrefs().getString(layoutPrefKey(), null);
+        if (saved == null || mEditingLayout) return;
+        java.util.Map<String, View> byKey = new java.util.HashMap<>();
+        for (int i = 0; i < column.getChildCount(); i++) {
+            View child = column.getChildAt(i);
+            byKey.put((String) child.getTag(R.id.stellar_player_block), child);
+        }
+        java.util.List<View> order = new java.util.ArrayList<>();
+        for (String key : saved.split(",")) {
+            View view = byKey.remove(key);
+            if (view != null) order.add(view);
+        }
+        if (order.size() != column.getChildCount()) return; // a layout change since: keep the default
+        for (int i = 0; i < column.getChildCount(); i++) { // any not in the list, in their old places
+            View child = column.getChildAt(i);
+            if (!order.contains(child)) order.add(Math.min(order.size(), i), child);
+        }
+        for (View view : order) column.removeView(view);
+        for (int i = 0; i < order.size(); i++) column.addView(order.get(i), i);
+    }
+
+    /** The editor: blocks lift on a hold and drop where they are dragged; Done keeps, Reset undoes. */
+    void editLayout() {
+        if (mEditingLayout) return;
+        mEditingLayout = true;
+        ViewGroup column = (ViewGroup) mControlsColumn;
+        column.setLayoutTransition(new android.animation.LayoutTransition()); // the others slide aside
+        for (int i = 0; i < column.getChildCount(); i++) {
+            liftToRearrange(column.getChildAt(i));
+        }
+        ViewGroup transport = transportRow();
+        if (transport != null) {
+            for (int i = 0; i < transport.getChildCount(); i++) {
+                liftToRearrange(transport.getChildAt(i));
+            }
+        }
+        Context context = mRoot.getContext();
+        float dp = context.getResources().getDisplayMetrics().density;
+        LinearLayout bar = new LinearLayout(context);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(android.view.Gravity.CENTER);
+        bar.setPadding(0, Math.round(6 * dp), 0, Math.round(6 * dp));
+        TextView done = editButton(context, android.R.string.ok, true);
+        TextView reset = editButton(context, R.string.meetune_delete, false);
+        done.setOnClickListener(v -> saveLayout());
+        reset.setOnClickListener(v -> resetLayout());
+        bar.addView(done, new LinearLayout.LayoutParams(0,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        bar.addView(reset, new LinearLayout.LayoutParams(0,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        mEditBar = bar;
+        column.addView(bar, 0);
+    }
+
+    private TextView editButton(Context context, int label, boolean primary) {
+        TextView button = new TextView(context);
+        button.setText(label);
+        button.setTextSize(14);
+        button.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        button.setGravity(android.view.Gravity.CENTER);
+        float dp = context.getResources().getDisplayMetrics().density;
+        button.setPadding(Math.round(16 * dp), Math.round(8 * dp), Math.round(16 * dp), Math.round(8 * dp));
+        android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable();
+        pill.setCornerRadius(999 * dp);
+        pill.setColor(primary ? 0xFFFFFFFF : 0x33FFFFFF);
+        button.setTextColor(primary ? 0xFF1C1B21 : 0xFFFFFFFF);
+        button.setBackground(pill);
+        button.setClickable(true);
+        return button;
+    }
+
+    @Nullable
+    private ViewGroup transportRow() {
+        View play = mRoot.findViewById(R.id.meetune_player_play);
+        if (play == null || mIpod) return null; // the iPod wheel stands in its place
+        View cell = (View) play.getParent();
+        return cell.getParent() instanceof ViewGroup ? (ViewGroup) cell.getParent() : null;
+    }
+
+    private void liftToRearrange(View block) {
+        block.setOnLongClickListener(v -> {
+            com.newtube.mobile.ui.common.Haptics.longPress(v);
+            android.content.ClipData data = android.content.ClipData.newPlainText("block",
+                    String.valueOf(v.getTag(R.id.stellar_player_block)));
+            v.startDragAndDrop(data, new android.view.View.DragShadowBuilder(v), v, 0);
+            return true;
+        });
+        block.setOnDragListener(mBlockDrop);
+    }
+
+    private final android.view.View.OnDragListener mBlockDrop = new android.view.View.OnDragListener() {
+        @Override
+        public boolean onDrag(View target, android.view.DragEvent event) {
+            if (!(event.getLocalState() instanceof View)) return true;
+            View moving = (View) event.getLocalState();
+            switch (event.getAction()) {
+                case android.view.DragEvent.ACTION_DROP:
+                    // same list only: the column's blocks stay in the column, the row's in the row
+                    if (moving.getParent() instanceof ViewGroup && target.getParent() instanceof ViewGroup
+                            && moving.getParent() == target.getParent() && moving != target) {
+                        ViewGroup list = (ViewGroup) moving.getParent();
+                        int at = list.indexOfChild(target);
+                        list.removeView(moving);
+                        list.addView(moving, Math.min(at, list.getChildCount()));
+                        com.newtube.mobile.ui.common.Haptics.tick(mRoot);
+                    }
+                    return true;
+            }
+            return true;
+        }
+    };
+
+    private void saveLayout() {
+        StringBuilder order = new StringBuilder();
+        ViewGroup column = (ViewGroup) mControlsColumn;
+        for (int i = 0; i < column.getChildCount(); i++) {
+            View child = column.getChildAt(i);
+            if (child == mEditBar) continue;
+            Object key = child.getTag(R.id.stellar_player_block);
+            if (key == null) continue; // a block that came later (the edit bar itself)
+            if (order.length() > 0) order.append(',');
+            order.append(key);
+        }
+        layoutPrefs().edit().putString(layoutPrefKey(), order.toString()).apply();
+        endEditing();
+        com.newtube.mobile.ui.common.MobileSnackbar.show(mRoot.getContext(), R.string.stellartune_layout_saved);
+    }
+
+    private void resetLayout() {
+        layoutPrefs().edit().remove(layoutPrefKey()).apply();
+        endEditing();
+        // the default order comes back with the next song's player
+        com.newtube.mobile.ui.common.MobileSnackbar.show(mRoot.getContext(), R.string.stellartune_layout_reset);
+        mRoot.post(this::applyPlayerLayout);
+    }
+
+    private void endEditing() {
+        mEditingLayout = false;
+        ViewGroup column = (ViewGroup) mControlsColumn;
+        if (mEditBar != null && mEditBar.getParent() == column) column.removeView(mEditBar);
+        mEditBar = null;
+        column.setLayoutTransition(null);
+        for (int i = 0; i < column.getChildCount(); i++) {
+            clearRearrange(column.getChildAt(i));
+        }
+        ViewGroup transport = transportRow();
+        if (transport != null) {
+            for (int i = 0; i < transport.getChildCount(); i++) {
+                clearRearrange(transport.getChildAt(i));
+            }
+        }
+    }
+
+    private void clearRearrange(View block) {
+        block.setOnLongClickListener(null);
+        block.setOnDragListener(null);
+    }
+
+    private void wheelPlayPause() {
+        mControls.playPause();
+        if (mWheel != null) mWheel.setPlaying(mControls.playing());
+    }
+
+    private void wheelSeek(long byMs) {
+        mControls.seek(Math.max(0, mControls.position() + byMs));
+    }
+
+    private void buildIpodWheel(float dp) {
+        ViewGroup transport = (ViewGroup) mRoot.findViewById(R.id.meetune_player_play).getParent().getParent() instanceof ViewGroup
+                ? (ViewGroup) mRoot.findViewById(R.id.meetune_player_play).getParent().getParent() : null;
+        if (mWheel != null || transport == null) return;
+        mWheel = new IpodWheel(mRoot.getContext(), this::wheelPlayPause, () -> wheelSeek(-10_000), () -> wheelSeek(10_000));
+        int side = Math.min(mRoot.getResources().getDisplayMetrics().widthPixels,
+                mRoot.getResources().getDisplayMetrics().heightPixels) * 2 / 3;
+        int size = Math.round(Math.min(side, Math.round(230 * dp)));
+        LinearLayout.LayoutParams wheelParams = new LinearLayout.LayoutParams(size, size);
+        wheelParams.gravity = android.view.Gravity.CENTER_HORIZONTAL;
+        wheelParams.topMargin = Math.round(10 * dp);
+        int at = ((ViewGroup) transport.getParent()).indexOfChild(transport);
+        ((ViewGroup) transport.getParent()).addView(mWheel, at, wheelParams);
+        transport.setVisibility(View.GONE);
+    }
+
+    /** The click wheel: a ring, previous and next on its sides, the white play button in the middle. */
+    static final class IpodWheel extends View {
+        private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Runnable mPlayPause;
+        private final Runnable mBack;
+        private final Runnable mForward;
+        private boolean mPressed;
+        private boolean mPlaying = true;
+
+        IpodWheel(Context context, Runnable playPause, Runnable back, Runnable forward) {
+            super(context);
+            mPlayPause = playPause;
+            mBack = back;
+            mForward = forward;
+            setClickable(true);
+        }
+
+        void setPlaying(boolean playing) {
+            if (mPlaying != playing) {
+                mPlaying = playing;
+                invalidate();
+            }
+        }
+
+        @Override
+        public boolean onTouchEvent(android.view.MotionEvent event) {
+            float x = event.getX() - getWidth() / 2f;
+            float y = event.getY() - getHeight() / 2f;
+            float r = (float) Math.hypot(x, y);
+            boolean over = r <= getWidth() / 2f * 0.98f;
+            switch (event.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    mPressed = over;
+                    if (over) com.newtube.mobile.ui.common.Haptics.tick(this);
+                    invalidate();
+                    return true;
+                case android.view.MotionEvent.ACTION_UP:
+                    if (mPressed && over && mPlayPause != null) {
+                        if (Math.hypot(x, y) < getWidth() * 0.14f) mPlayPause.run();
+                        else if (x < -getWidth() * 0.16f) mBack.run();
+                        else if (x > getWidth() * 0.16f) mForward.run();
+                        com.newtube.mobile.ui.common.Haptics.click(this);
+                    }
+                    mPressed = false;
+                    invalidate();
+                    return true;
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    mPressed = false;
+                    invalidate();
+                    return true;
+            }
+            return super.onTouchEvent(event);
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            float w = getWidth(), h = getHeight(), cx = w / 2f, cy = h / 2f;
+            float dp = getResources().getDisplayMetrics().density;
+            float outer = Math.min(cx, cy) - 2 * dp;
+            // the wheel's body: a deep grey disc with a light rim
+            mPaint.setStyle(Paint.Style.FILL);
+            mPaint.setColor(mPressed ? 0xFF3A3A40 : 0xFF2E2E33);
+            canvas.drawCircle(cx, cy, outer, mPaint);
+            mPaint.setStyle(Paint.Style.STROKE);
+            mPaint.setStrokeWidth(2 * dp);
+            mPaint.setColor(0x59FFFFFF);
+            canvas.drawCircle(cx, cy, outer - dp, mPaint);
+            // previous and next: on the ring's sides, white
+            mPaint.setStyle(Paint.Style.FILL);
+            mPaint.setColor(0xFFFFFFFF);
+            drawArrow(canvas, cx - outer * 0.66f, cy, outer * 0.16f, true);
+            drawArrow(canvas, cx + outer * 0.66f, cy, outer * 0.16f, false);
+            // the middle: a white disc with the black play/pause glyph
+            float mid = outer * 0.34f;
+            mPaint.setColor(mPressed ? 0xFFEDEDF2 : 0xFFFFFFFF);
+            canvas.drawCircle(cx, cy, mid, mPaint);
+            mPaint.setColor(0xFF16161A);
+            float bar = outer * 0.13f, gap = outer * 0.06f;
+            if (mPlaying) { // pause: two bars
+                canvas.drawRoundRect(cx - gap - bar * 0.6f, cy - bar, cx - gap + bar * 0.6f, cy + bar, bar * 0.4f, bar * 0.4f, mPaint);
+                canvas.drawRoundRect(cx + gap - bar * 0.6f, cy - bar, cx + gap + bar * 0.6f, cy + bar, bar * 0.4f, bar * 0.4f, mPaint);
+            } else { // play: a triangle
+                android.graphics.Path tri = new android.graphics.Path();
+                tri.moveTo(cx - bar * 0.7f, cy - bar);
+                tri.lineTo(cx - bar * 0.7f, cy + bar);
+                tri.lineTo(cx + bar * 1.1f, cy);
+                tri.close();
+                canvas.drawPath(tri, mPaint);
+            }
+        }
+
+        private void drawArrow(Canvas canvas, float cx, float cy, float size, boolean left) {
+            android.graphics.Path arrow = new android.graphics.Path();
+            if (left) {
+                arrow.moveTo(cx - size * 0.5f, cy);
+                arrow.lineTo(cx + size * 0.4f, cy - size);
+                arrow.lineTo(cx + size * 0.4f, cy + size);
+            } else {
+                arrow.moveTo(cx + size * 0.5f, cy);
+                arrow.lineTo(cx - size * 0.4f, cy - size);
+                arrow.lineTo(cx - size * 0.4f, cy + size);
+            }
+            arrow.close();
+            canvas.drawPath(arrow, mPaint);
+        }
+    }
+
+
     /** Every glass under {@code view} without its glass: the icon or words alone. */
     private static void plainGlass(View view) {
         if (view instanceof GlassView) ((GlassView) view).setGlassShown(false);
@@ -4648,6 +5028,7 @@ public final class MeeTunePlayerSkin {
         }
         boolean playing = mControls.playing();
         mPlay.setImageResource(playing ? R.drawable.ic_meetune_pause : R.drawable.ic_meetune_play);
+        if (mWheel != null) mWheel.setPlaying(playing); // STELLARTUNE(styles): the iPod wheel's middle button
         if (mGlacier) ((GlowSeek) mSeek).setMoving(playing);
         ((GlowSeek) mSeek).setPicturePlaying(playing);
         ((FadeImage) mArt).setSpinning(playing && disc());

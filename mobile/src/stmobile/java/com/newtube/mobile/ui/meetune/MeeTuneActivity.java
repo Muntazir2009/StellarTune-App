@@ -10,6 +10,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.ImageView;
 import android.util.TypedValue;
 import android.widget.TextView;
@@ -2243,6 +2244,8 @@ public class MeeTuneActivity extends MobileActivity implements MiniPlayerBridge.
         android.widget.LinearLayout content = new android.widget.LinearLayout(this);
         android.widget.PopupWindow popup = glassPopup(content, 280);
         int pad = MeeTuneAdapter.dp(this, 6);
+        // STELLARTUNE(profile): the header first - who is signed in, big and clear.
+        content.addView(profileHeader());
         // A tap on the ticked account takes the tick off: MeeTune then runs without an account.
         int selected = MeeTune.signedIn(this) ? MeeTune.slot(this) : -1;
         for (com.liskovsoft.mediaserviceinterfaces.oauth.Account account : com.newtube.mobile.ui.signin.OneAccount.accounts()) {
@@ -2301,6 +2304,66 @@ public class MeeTuneActivity extends MobileActivity implements MiniPlayerBridge.
     private void signIn() {
         mSignIns = com.newtube.mobile.ui.signin.WebSignInState.sSignIns; // onResume reloads once it goes through
         com.liskovsoft.smartyoutubetv2.common.app.presenters.YTSignInPresenter.instance(this).start();
+    }
+
+    /** STELLARTUNE(profile): the signed-in account big and clear - its avatar, name and email - or
+     * the app's own mark and an invitation to sign in. */
+    private View profileHeader() {
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        int pad = MeeTuneAdapter.dp(this, 18);
+        header.setPadding(pad, pad, pad, pad / 2);
+        ImageView avatar = new ImageView(this);
+        int side = MeeTuneAdapter.dp(this, 52);
+        avatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        android.graphics.drawable.GradientDrawable ring = new android.graphics.drawable.GradientDrawable();
+        ring.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        ring.setColor(0x22000000);
+        avatar.setBackground(ring);
+        header.addView(avatar, new LinearLayout.LayoutParams(side, side));
+        LinearLayout who = new LinearLayout(this);
+        who.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams whoParams = new LinearLayout.LayoutParams(0,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        whoParams.setMargins(MeeTuneAdapter.dp(this, 14), 0, 0, 0);
+        TextView name = new TextView(this);
+        name.setTextSize(17);
+        name.setTypeface(name.getTypeface(), android.graphics.Typeface.BOLD);
+        name.setTextColor(getColor(R.color.mobile_color_on_surface));
+        TextView email = new TextView(this);
+        email.setTextSize(13);
+        email.setTextColor(getColor(R.color.mobile_color_on_surface_secondary));
+        boolean signedIn = com.newtube.mobile.ui.signin.WebSignInState.isSignedIn(this);
+        if (signedIn) {
+            com.liskovsoft.mediaserviceinterfaces.oauth.Account account = null;
+            for (com.liskovsoft.mediaserviceinterfaces.oauth.Account one : com.newtube.mobile.ui.signin.OneAccount.accounts()) {
+                if (com.newtube.mobile.ui.signin.OneAccount.webFor(this, one) != null) {
+                    account = one;
+                    break;
+                }
+            }
+            if (account == null && !com.newtube.mobile.ui.signin.OneAccount.accounts().isEmpty()) {
+                account = com.newtube.mobile.ui.signin.OneAccount.accounts().get(0);
+            }
+            name.setText(account != null && account.getName() != null ? account.getName()
+                    : getString(R.string.meetune_you));
+            email.setText(account != null && account.getEmail() != null ? account.getEmail() : "");
+            if (account != null) {
+                com.newtube.mobile.ui.signin.WebSignInSheet.loadAvatar(this, avatar, account.getAvatarImageUrl());
+            }
+        } else {
+            avatar.setImageResource(R.drawable.ic_meetune);
+            avatar.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            int inset = MeeTuneAdapter.dp(this, 10);
+            avatar.setPadding(inset, inset, inset, inset);
+            name.setText(R.string.app_name);
+            email.setText(R.string.meetune_profile_signed_out);
+        }
+        who.addView(name);
+        who.addView(email);
+        header.addView(who, whoParams);
+        return header;
     }
 
     private void accountMenuRow(ViewGroup parent, int icon, String label, Runnable onClick) {

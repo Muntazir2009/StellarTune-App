@@ -84,11 +84,18 @@ public final class LaunchSplash {
             splash.setBackgroundColor(ContextCompat.getColor(activity, R.color.mobile_color_background));
         }
         splash.setScaleType(ImageView.ScaleType.CENTER);
-        splash.setImageResource(drawable(style));
+        splash.setImageResource(style == STELLAR ? AppIcon.mark(activity) : drawable(style)); // the picked mark
         splash.setClickable(true); // nothing under it takes a tap before it is gone
         ((ViewGroup) activity.getWindow().getDecorView()).addView(splash,
                 new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        ((Animatable) splash.getDrawable()).start();
+        if (style == STELLAR) { // the mark breathes in over the deep space, as the star did
+            splash.setScaleX(0.55f);
+            splash.setScaleY(0.55f);
+            splash.animate().scaleX(1f).scaleY(1f).setStartDelay(40).setDuration(520)
+                    .setInterpolator(Motion.STANDARD).start();
+        } else {
+            ((Animatable) splash.getDrawable()).start();
+        }
         long play = style == ORIGINAL ? ORIGINAL_MS : (style == STELLAR ? STELLAR_MS : PLAY_MS);
         splash.animate().alpha(0f).setStartDelay(play)
                 .setDuration(FADE_MS).setInterpolator(Motion.STANDARD)

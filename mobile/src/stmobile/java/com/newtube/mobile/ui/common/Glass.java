@@ -53,10 +53,10 @@ public final class Glass {
         context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).edit().putBoolean(KEY_BLUR, on).apply();
     }
 
-    /** STELLARTUNE(customize): the frost's strength in dp - Light 4, Normal 8 (the app's own
-     * default), Strong 14. A bar may still ask for its own ({@code setBlur}). Takes a restart. */
+    /** STELLARTUNE(customize): the frost's strength in dp - Light 12, Normal 24 (the mini card's own
+     * depth), Strong 32. A bar may still ask for its own ({@code setBlur}). Takes a restart. */
     public static float blurStrength(android.content.Context context) {
-        return context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).getInt("blur_strength", 8);
+        return context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).getInt("blur_strength", 24);
     }
 
     public static void setBlurStrength(android.content.Context context, int dp) {

@@ -55,7 +55,8 @@ import java.util.Random;
  * the refracted pass each scroll frame was the costliest step of the three.
  */
 public class GlassView extends FrameLayout {
-    private static final float BLUR_DP = 8f;
+    /** STELLARTUNE(blur): the mini player card's own depth (GlassDrawable's PAGE_BLUR_DP), everywhere. */
+    private static final float BLUR_DP = 24f;
     /** How far past an edge {@link #setBlurReach} looks: the blur's whole kernel. */
     public static final float BLUR_REACH_DP = 2 * BLUR_DP;
     private static final float SATURATION = 1.08f;

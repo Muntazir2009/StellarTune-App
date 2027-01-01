@@ -16,4 +16,7 @@
     <item name="meetune_switching" type="id" />
     <!-- MEETUBE(edge haptics): when a list ticks as it is pulled past its start or end (BounceOverscroll). -->
     <item name="bounce_edge_haptics" type="id" />
+
+    <!-- STELLARTUNE(player layout): a reorderable player block's key. -->
+    <item name="stellar_player_block" type="id" />
 </resources>

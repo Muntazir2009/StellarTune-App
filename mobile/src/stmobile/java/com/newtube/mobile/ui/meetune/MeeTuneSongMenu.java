@@ -209,8 +209,10 @@ public final class MeeTuneSongMenu {
     /** The Player styles' names, in MeeTune.STYLE_* order. */
     static final int[] STYLES = {R.string.meetune_player_style_meetune, R.string.meetune_player_style_glacier,
             R.string.meetune_player_style_glastic, R.string.meetune_player_style_minimal,
-            // STELLARTUNE(styles): the two tuned looks, the app's own art and type throughout.
-            R.string.meetune_player_style_signal, R.string.meetune_player_style_aurora};
+            // STELLARTUNE(styles): the two tuned looks, the app's own art and type throughout,
+            // and the YouTube Music and iPod layouts.
+            R.string.meetune_player_style_signal, R.string.meetune_player_style_aurora,
+            R.string.meetune_player_style_ytm, R.string.meetune_player_style_ipod};
     /** The seek bar's glows, in MeeTuneSeekTail's order. */
     static final int[] SEEK_GLOWS = {R.string.mobile_settings_off, R.string.meetune_lock_set_song_colour, R.string.meetune_name};
     /** The Cover styles' names, in MeeTune.ART_* order. */

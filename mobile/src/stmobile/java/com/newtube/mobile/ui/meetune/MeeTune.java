@@ -1945,7 +1945,7 @@ public final class MeeTune {
 
     /** Player styles: MeeTune's glass (the default), Glacier (big tonal buttons, a wavy bar), Glastic Glacier (Glacier in glass), Minimal (plain icons), and StellarTune's two tuned looks: Signal (Spotify-inspired) and Aurora (YouTube Music-inspired) - both the app's own art and type, no borrowed assets. */
     public static final int STYLE_MEETUNE = 0, STYLE_GLACIER = 1, STYLE_GLASTIC = 2, STYLE_MINIMAL = 3,
-            STYLE_SIGNAL = 4, STYLE_AURORA = 5;
+            STYLE_SIGNAL = 4, STYLE_AURORA = 5, STYLE_YTM = 6, STYLE_IPOD = 7;
     /** Minimal's options (the player menu's Player appearance), each 0 until picked. */
     public static final String MIN_THEME = "theme", MIN_SEEK = "seek", MIN_TALL = "tall", MIN_HIDE_HANDLE = "no_handle";
     /** MIN_THEME: the cover's colours carried on down the page, its blur behind it all, or drifting blobs. */
@@ -2034,7 +2034,7 @@ public final class MeeTune {
         // Aurora (YouTube Music-inspired) starts as the rounded cover over its blurred colours;
         // Signal (Spotify-inspired) as the rounded cover on its near-black page.
         int style = playerStyle(context);
-        boolean card = style == STYLE_AURORA || style == STYLE_SIGNAL
+        boolean card = style == STYLE_AURORA || style == STYLE_SIGNAL || style == STYLE_YTM
                 || glacierPlayer(context) && prefs.getBoolean("glacier_card", true);
         return prefs.getInt("cover_style_" + style, card ? ART_CARD : ART_IMMERSIVE);
     }

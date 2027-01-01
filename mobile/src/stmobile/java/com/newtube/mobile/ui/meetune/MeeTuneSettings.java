@@ -79,6 +79,8 @@ final class MeeTuneSettings {
     static final int THEME = 19;
     /** STELLARTUNE(about): name, version, credits, licences, the repo - and Check playback. */
     static final int ABOUT = 20;
+    /** STELLARTUNE(logo): the app's own mark - the launcher icon and every in-app mark follow it. */
+    static final int LOGO = 21;
 
     interface Host {
         /** Pushes the page {@code which}. */
@@ -146,6 +148,7 @@ final class MeeTuneSettings {
             case CUSTOMIZE_EFFECTS: return context.getString(R.string.meetune_cust_effects);
             case THEME: return context.getString(R.string.settings_themes);
             case ABOUT: return context.getString(R.string.mobile_settings_about);
+            case LOGO: return context.getString(R.string.meetune_set_logo);
             default: return context.getString(R.string.meetune_settings);
         }
     }
@@ -175,6 +178,7 @@ final class MeeTuneSettings {
             case CUSTOMIZE_EFFECTS: customizeEffects(); break;
             case THEME: themePage(); break;
             case ABOUT: aboutPage(); break;
+            case LOGO: logoPage(); break;
             default: settings(); break;
         }
     }
@@ -183,6 +187,12 @@ final class MeeTuneSettings {
 
     /** The top page, like MeeTube's: a row per section (names only), each opening its own page. */
     private void settings() {
+        // STELLARTUNE(settings): the app's own mark and version, first thing on the page.
+        header(R.string.app_name);
+        View hero = row(card(), com.newtube.mobile.ui.common.AppIcon.mark(mActivity), getString(R.string.app_name),
+                getString(R.string.app_name) + " "
+                        + com.liskovsoft.sharedutils.helpers.AppInfoHelpers.getAppVersionName(mActivity), null, false, v -> { });
+        circleIcon((android.widget.ImageView) hero.findViewById(R.id.settings_row_icon));
         // Accounts live in Home's corner menu.
         EditText search = search();
         header(R.string.meetune_set_group_music);
@@ -231,6 +241,7 @@ final class MeeTuneSettings {
             {CAR, SETTINGS, R.drawable.ic_mobile_car},
             {ADD_ONS, SETTINGS, R.drawable.ic_meetune_addon},
             {ABOUT, SETTINGS, R.drawable.ic_settings_about},
+            {LOGO, CUSTOMIZE, R.drawable.ic_meetune},
     };
     /** One use each: what was searched, for coming back from a result, and the row the page now opening points at. */
     @Nullable private static String sQuery;
@@ -612,9 +623,35 @@ final class MeeTuneSettings {
         note(R.string.meetune_widgets_note);
     }
 
+    /** STELLARTUNE(settings): a section row - its icon in a soft accent circle, the page's name and
+     * what it holds under it, so the settings read at a glance. */
     private void section(LinearLayout card, int icon, int which) {
         if (card.getChildCount() > 0) card.addView(divider());
-        row(card, icon, title(mActivity, which), null, null, true, v -> mHost.open(which));
+        int under = which == CUSTOMIZE ? R.string.meetune_cust_summary
+                : which == LIBRARY ? R.string.meetune_cust_library_summary
+                : which == CAR ? R.string.meetune_set_car
+                : which == ADD_ONS ? R.string.meetune_set_addons_summary
+                : which == ABOUT ? R.string.mobile_settings_about
+                : 0;
+        View row = row(card, icon, title(mActivity, which), under != 0 ? getString(under) : null, null, true,
+                v -> mHost.open(which));
+        circleIcon((android.widget.ImageView) row.findViewById(R.id.settings_row_icon));
+    }
+
+    /** {@code icon}'s own soft tinted circle, the settings' new look. */
+    private void circleIcon(android.widget.ImageView icon) {
+        if (icon == null) return;
+        float dp = mActivity.getResources().getDisplayMetrics().density;
+        android.util.TypedValue accent = new android.util.TypedValue();
+        int color = mActivity.getTheme().resolveAttribute(R.attr.meetubeAccent, accent, true)
+                ? accent.data : ContextCompat.getColor(mActivity, R.color.mobile_color_on_surface);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        bg.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(color, 0x30));
+        icon.setBackground(bg);
+        int pad = Math.round(9 * dp);
+        icon.setPadding(pad, pad, pad, pad);
+        icon.setImageTintList(android.content.res.ColorStateList.valueOf(color));
     }
 
     /** How songs sound; then what is only for headphones. Playback and Lyrics have pages of their own. */
@@ -1409,6 +1446,7 @@ final class MeeTuneSettings {
     private void customize() {
         LinearLayout card = card();
         topic(card, R.drawable.ic_player_colors, THEME, R.string.meetune_theme_summary);
+        topic(card, R.drawable.ic_meetune, LOGO, R.string.meetune_set_logo_summary);
         topic(card, R.drawable.ic_meetune_play, CUSTOMIZE_PLAYER, R.string.meetune_cust_player_summary);
         topic(card, R.drawable.ic_settings_font, CUSTOMIZE_BRAND, R.string.meetune_cust_brand_summary);
         topic(card, R.drawable.ic_nav_home_outline, CUSTOMIZE_HOME, R.string.meetune_cust_home_summary);
@@ -1589,7 +1627,7 @@ final class MeeTuneSettings {
                 }), () -> com.newtube.mobile.ui.common.HighRefresh.isEnabled(mActivity));
 
         // STELLARTUNE(customize): how deep the frost behind the glass runs.
-        int[] strengths = {4, 8, 14};
+        int[] strengths = {12, 24, 32};
         String[] labels = {getString(R.string.stellartune_blur_light), getString(R.string.stellartune_blur_normal),
                 getString(R.string.stellartune_blur_strong)};
         int[] at = {1};
@@ -1798,6 +1836,80 @@ final class MeeTuneSettings {
                             com.newtube.mobile.ui.common.Look.edit(mActivity, part, colour);
                             rebuild();
                         }));
+    }
+
+    /**
+     * STELLARTUNE(logo): the app's mark, as a grid of presets. The pick changes the launcher icon
+     * (as the app leaves the screen, or with the restart it offers) and every mark in the app with
+     * it: the brand pill, the settings and About headers, the notification, the widget, the splash.
+     */
+    private void logoPage() {
+        LinearLayout card = card();
+        String[] names = {"Default", "Classic", "Fantasy", "GlassHeart", "Ruby", "Play", "PlayDark", "Blaze",
+                "RedCrt", "Chrome", "PixelPlay", "StarryNight", "ViceCity"};
+        String current = com.newtube.mobile.ui.common.AppIcon.current(mActivity);
+        LinearLayout row = null;
+        float dp = mActivity.getResources().getDisplayMetrics().density;
+        for (int i = 0; i < names.length; i++) {
+            if (i % 3 == 0) {
+                row = new LinearLayout(mActivity);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER);
+                LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                rowParams.setMargins(dp(4), 0, dp(4), dp(4));
+                card.addView(row, rowParams);
+            }
+            final String name = names[i];
+            LinearLayout tile = new LinearLayout(mActivity);
+            tile.setOrientation(LinearLayout.VERTICAL);
+            tile.setGravity(Gravity.CENTER_HORIZONTAL);
+            FrameLayout frame = new FrameLayout(mActivity);
+            android.widget.ImageView icon = new android.widget.ImageView(mActivity);
+            icon.setImageResource(com.newtube.mobile.ui.common.AppIcon.launcherIcon(name));
+            frame.addView(icon, new FrameLayout.LayoutParams(dp(64), dp(64)));
+            android.widget.ImageView check = new android.widget.ImageView(mActivity);
+            check.setImageResource(R.drawable.ic_mobile_check);
+            check.setImageTintList(android.content.res.ColorStateList.valueOf(0xFFFFFFFF));
+            check.setPadding(dp(3), dp(3), dp(3), dp(3));
+            android.graphics.drawable.GradientDrawable badge = new android.graphics.drawable.GradientDrawable();
+            badge.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            badge.setColor(0xFF453A);
+            check.setBackground(badge);
+            FrameLayout.LayoutParams checkParams = new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.TOP | Gravity.END);
+            frame.addView(check, checkParams);
+            check.setVisibility(name.equals(current) ? View.VISIBLE : View.INVISIBLE);
+            TextView label = text(12, R.color.mobile_color_on_surface);
+            label.setText(name);
+            label.setGravity(Gravity.CENTER_HORIZONTAL);
+            label.setMaxLines(1);
+            LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            labelParams.topMargin = dp(6);
+            tile.addView(frame);
+            tile.addView(label, labelParams);
+            LinearLayout.LayoutParams tileParams = new LinearLayout.LayoutParams(dp(84), ViewGroup.LayoutParams.WRAP_CONTENT);
+            tileParams.setMarginEnd(dp(10));
+            tile.setLayoutParams(tileParams);
+            tile.setOnClickListener(v -> {
+                Haptics.click(v);
+                com.newtube.mobile.ui.common.AppIcon.set(mActivity, name);
+                rebuild();
+            });
+            row.addView(tile);
+        }
+        row(card, R.drawable.ic_meetune, getString(R.string.meetune_set_logo), null, null, true, v -> {
+            // the pick applies as the app leaves the screen; the restart applies it at once
+            new com.google.android.material.dialog.MaterialAlertDialogBuilder(mActivity,
+                    com.liskovsoft.smartyoutubetv2.tv.R.style.MobileAlertDialog)
+                    .setTitle(R.string.meetune_set_logo)
+                    .setMessage(R.string.meetune_set_logo_apply)
+                    .setPositiveButton(R.string.meetune_set_logo_restart, (d, w) ->
+                            com.newtube.mobile.ui.common.AppIcon.restart(mActivity))
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+        });
+        note(R.string.meetune_set_logo_note);
     }
 
     /**
@@ -3003,9 +3115,11 @@ final class MeeTuneSettings {
         /** Glastic Glacier: the same picture, its buttons see-through glass with a light rim. */
         private final boolean mGlastic;
         private final boolean mMinimal;
-        /** STELLARTUNE(styles): Signal (Spotify-inspired) and Aurora (YouTube Music-inspired), the app's own previews. */
+        /** STELLARTUNE(styles): Signal, Aurora, the YouTube Music layout and the iPod, the app's own previews. */
         private final boolean mSignal;
         private final boolean mAurora;
+        private final boolean mYtm;
+        private final boolean mIpod;
         private final float mDp;
         private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF mRect = new RectF();
@@ -3015,9 +3129,11 @@ final class MeeTuneSettings {
             mGlacier = style == MeeTune.STYLE_GLACIER || style == MeeTune.STYLE_GLASTIC;
             mMinimal = style == MeeTune.STYLE_MINIMAL;
             mGlastic = style == MeeTune.STYLE_GLASTIC;
-            // STELLARTUNE(styles): the two tuned looks' own pictures.
+            // STELLARTUNE(styles): the tuned looks' own pictures.
             mSignal = style == MeeTune.STYLE_SIGNAL;
             mAurora = style == MeeTune.STYLE_AURORA;
+            mYtm = style == MeeTune.STYLE_YTM;
+            mIpod = style == MeeTune.STYLE_IPOD;
             mDp = context.getResources().getDisplayMetrics().density;
         }
 
@@ -3060,6 +3176,16 @@ final class MeeTuneSettings {
             }
             if (mSignal) {
                 drawSignal(canvas, w, h, u);
+                canvas.restore();
+                return;
+            }
+            if (mYtm) {
+                drawYouTube(canvas, w, h, u);
+                canvas.restore();
+                return;
+            }
+            if (mIpod) {
+                drawIpod(canvas, w, h, u);
                 canvas.restore();
                 return;
             }
@@ -3199,6 +3325,108 @@ final class MeeTuneSettings {
                 fill(0x26FFFFFF);
                 for (int i = 0; i < 5; i++) canvas.drawCircle(18 * u + i * 16 * u, y, 5.5f * u, mPaint);
             }
+            canvas.restore();
+        }
+
+        /** STELLARTUNE(styles): YouTube Music - the rounded cover on its blurred colours, the bold
+         * name and grey artist left, the filled white play disc, the slim capsule bar. */
+        private void drawYouTube(Canvas canvas, float w, float h, float u) {
+            mPath.reset();
+            mRect.set(0, 0, w, h);
+            mPath.addRoundRect(mRect, 14 * u, 14 * u, android.graphics.Path.Direction.CW);
+            canvas.save();
+            canvas.clipPath(mPath);
+            mPaint.setShader(new android.graphics.RadialGradient(w / 2, h * 0.3f, w,
+                    0x66FF8A65, 0x00000000, android.graphics.Shader.TileMode.CLAMP));
+            canvas.drawRoundRect(mRect, 14 * u, 14 * u, mPaint);
+            mPaint.setShader(null);
+            float side = 58 * u;
+            float y = 12 * u;
+            mRect.set(50 * u - side / 2, y, 50 * u + side / 2, y + side);
+            mPaint.setShader(new android.graphics.LinearGradient(mRect.left, mRect.top, mRect.right, mRect.bottom,
+                    0xFFFF8A65, 0xFFB03A8C, android.graphics.Shader.TileMode.CLAMP));
+            canvas.drawRoundRect(mRect, 6 * u, 6 * u, mPaint);
+            mPaint.setShader(null);
+            y += side + 14 * u;
+            fill(0xFFFFFFFF); // the bold name, left
+            bar(canvas, 8 * u, y, 58 * u, y + 5 * u);
+            fill(0x99FFFFFF);
+            bar(canvas, 8 * u, y + 9 * u, 34 * u, y + 12 * u);
+            y += 24 * u;
+            fill(0x40FFFFFF); // the slim capsule bar
+            mRect.set(8 * u, y - 1.5f * u, 92 * u, y + 1.5f * u);
+            canvas.drawRoundRect(mRect, 2 * u, 2 * u, mPaint);
+            fill(0xFFFFFFFF);
+            mRect.set(8 * u, y - 1.5f * u, 46 * u, y + 1.5f * u);
+            canvas.drawRoundRect(mRect, 2 * u, 2 * u, mPaint);
+            y += 22 * u;
+            canvas.drawCircle(50 * u, y, 8.5f * u, mPaint); // the filled white play disc
+            fill(0xFF16161A);
+            play(canvas, 50 * u, y, 3.4f * u);
+            fill(0xFFFFFFFF);
+            skip(canvas, 20 * u, y, 3.6f * u, -1);
+            skip(canvas, 80 * u, y, 3.6f * u, 1);
+            y = h - 14 * u;
+            fill(0x73FFFFFF);
+            for (int i = 0; i < 4; i++) canvas.drawCircle(17 * u + i * 22 * u, y, 2 * u, mPaint);
+            canvas.restore();
+        }
+
+        /** STELLARTUNE(styles): iPod - the classic now-playing screen: the centred name and artist,
+         * the thin bar with its times, and the click wheel: a ring with previous and next on its
+         * sides and the white play button in its middle. */
+        private void drawIpod(Canvas canvas, float w, float h, float u) {
+            mPath.reset();
+            mRect.set(0, 0, w, h);
+            mPath.addRoundRect(mRect, 14 * u, 14 * u, android.graphics.Path.Direction.CW);
+            canvas.save();
+            canvas.clipPath(mPath);
+            mPaint.setShader(new android.graphics.LinearGradient(0, 0, 0, h, 0xFF1A1A1E, 0xFF08080A,
+                    android.graphics.Shader.TileMode.CLAMP));
+            canvas.drawRect(0, 0, w, h, mPaint);
+            mPaint.setShader(null);
+            fill(0xFFFFFFFF); // the name and artist, centred
+            bar(canvas, 26 * u, 12 * u, 74 * u, 17 * u);
+            fill(0x99FFFFFF);
+            bar(canvas, 36 * u, 22 * u, 64 * u, 25 * u);
+            fill(0x47FFFFFF); // the thin bar
+            mRect.set(8 * u, 32 * u, 92 * u, 34.5f * u);
+            canvas.drawRoundRect(mRect, 1.2f * u, 1.2f * u, mPaint);
+            fill(0xFFFFFFFF);
+            mRect.set(8 * u, 32 * u, 48 * u, 34.5f * u);
+            canvas.drawRoundRect(mRect, 1.2f * u, 1.2f * u, mPaint);
+            fill(0x99FFFFFF); // the times at its sides
+            bar(canvas, 8 * u, 37 * u, 10 * u, 39 * u);
+            bar(canvas, 90 * u, 37 * u, 92 * u, 39 * u);
+            // the wheel
+            float cy = h - 30 * u;
+            float outer = 26 * u;
+            fill(0xFF2E2E33);
+            canvas.drawCircle(50 * u, cy, outer, mPaint);
+            mPaint.setStyle(android.graphics.Paint.Style.STROKE);
+            mPaint.setStrokeWidth(0.8f * u);
+            mPaint.setColor(0x59FFFFFF);
+            canvas.drawCircle(50 * u, cy, outer - 0.6f * u, mPaint);
+            mPaint.setStyle(android.graphics.Paint.Style.FILL);
+            fill(0xFFFFFFFF); // previous and next on the ring
+            mPath.reset();
+            mPath.moveTo(50 * u - outer * 0.66f - 3 * u, cy);
+            mPath.lineTo(50 * u - outer * 0.66f + 2.4f * u, cy - 3.4f * u);
+            mPath.lineTo(50 * u - outer * 0.66f + 2.4f * u, cy + 3.4f * u);
+            mPath.close();
+            canvas.drawPath(mPath, mPaint);
+            mPath.reset();
+            mPath.moveTo(50 * u + outer * 0.66f + 3 * u, cy);
+            mPath.lineTo(50 * u + outer * 0.66f - 2.4f * u, cy - 3.4f * u);
+            mPath.lineTo(50 * u + outer * 0.66f - 2.4f * u, cy + 3.4f * u);
+            mPath.close();
+            canvas.drawPath(mPath, mPaint);
+            fill(0xFFFFFFFF); // the white middle button
+            canvas.drawCircle(50 * u, cy, outer * 0.34f, mPaint);
+            fill(0xFF16161A); // pause: two bars
+            float bar = 3.6f * u, gap = 1.6f * u;
+            canvas.drawRoundRect(50 * u - gap - bar * 0.6f, cy - bar, 50 * u - gap + bar * 0.6f, cy + bar, 1.4f * u, 1.4f * u, mPaint);
+            canvas.drawRoundRect(50 * u + gap - bar * 0.6f, cy - bar, 50 * u + gap + bar * 0.6f, cy + bar, 1.4f * u, 1.4f * u, mPaint);
             canvas.restore();
         }
 
